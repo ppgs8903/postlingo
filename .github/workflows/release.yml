@@ -1,0 +1,25 @@
+name: Release asset
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the zip to
+        required: true
+        default: v0.5.7
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build extension zip
+        run: |
+          VERSION=$(python3 -c "import json;print(json.load(open('manifest.json'))['version'])")
+          echo "version=$VERSION" >> "$GITHUB_ENV"
+          zip -r "postlingo-v$VERSION.zip" manifest.json background.js content.js popup.html popup.css popup.js offscreen.html offscreen.js download.html download.js lib src _locales icons -x '*.map'
+          unzip -l "postlingo-v$VERSION.zip"
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ inputs.tag }}" "postlingo-v$VERSION.zip" --clobber

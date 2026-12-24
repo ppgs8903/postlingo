@@ -28,6 +28,12 @@ Ads are never translated.
 Interface language defaults to **English**; 中文 and 日本語 are available
 in Settings → Interface language and apply live to the popup and in-page UI.
 
+## Download
+
+**[Download PostLingo v0.5.7 (zip)](https://github.com/ppgs8903/postlingo/releases/download/v0.5.7/postlingo-v0.5.7.zip)** · [Release notes](https://github.com/ppgs8903/postlingo/releases/tag/v0.5.7) · [Website](https://ppgs8903.github.io/postlingo/)
+
+Unzip, open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the unzipped folder. Then open Reddit — translation starts automatically. See [How to use](https://ppgs8903.github.io/postlingo/#how).
+
 ## Install (developer mode)
 
 1. Open `chrome://extensions/` and enable Developer mode.

@@ -19,7 +19,7 @@
 <meta name="twitter:description" content="Inline bilingual Reddit translation. Automatic, private, zero Reddit API calls.">
 <meta name="twitter:image" content="https://ppgs8903.github.io/postlingo/assets/preview-feed.png">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PostLingo","applicationCategory":"BrowserApplication","operatingSystem":"Chrome","softwareVersion":"0.5.7","description":"Chrome extension that translates Reddit posts and replies inline, bilingual and automatic, without calling the Reddit API.","url":"https://ppgs8903.github.io/postlingo/","downloadUrl":"https://github.com/ppgs8903/postlingo","inLanguage":["en","zh","ja"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PostLingo","applicationCategory":"BrowserApplication","operatingSystem":"Chrome","softwareVersion":"0.5.7","description":"Chrome extension that translates Reddit posts and replies inline, bilingual and automatic, without calling the Reddit API.","url":"https://ppgs8903.github.io/postlingo/","downloadUrl":"https://github.com/ppgs8903/postlingo/releases/download/v0.5.7/postlingo-v0.5.7.zip","inLanguage":["en","zh","ja"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
 </script>
 <style>
 :root{
@@ -217,6 +217,18 @@ footer{border-top:1px solid var(--warm-border);padding:64px 0 44px;color:var(--s
   .car-track{transition:none}
   *{transition-duration:.01ms !important}
 }
+
+.dl-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:26px}
+.dl-meta{font-size:14px;color:var(--olive)}
+.use-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:34px}
+.use-card{background:var(--ivory);border:1px solid var(--cream-border);border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px var(--warm-border)}
+.use-card img{width:100%;height:190px;object-fit:cover;object-position:top}
+.use-card .use-body{padding:18px 20px 20px}
+.use-card h3{font-size:20px;margin-bottom:6px}
+.use-card p{font-size:15px;color:var(--olive)}
+.use-num{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--orange);color:#fff;font-size:14px;font-weight:700;margin-bottom:10px}
+@media(max-width:900px){.use-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.use-grid{grid-template-columns:1fr}}
 </style>
 <noscript><style>.reveal{opacity:1;transform:none}</style></noscript>
 </head>
@@ -230,6 +242,7 @@ footer{border-top:1px solid var(--warm-border);padding:64px 0 44px;color:var(--s
       <a href="#screenshots" data-spy="screenshots" data-i18n="navShots">Screenshots</a>
       <a href="#features" data-spy="features" data-i18n="navFeatures">Features</a>
       <a href="#install" data-spy="install" data-i18n="navInstall">Install</a>
+      <a href="#how" data-spy="how" data-i18n="navHow">How to use</a>
       <a href="#privacy" data-spy="privacy" data-i18n="navPrivacy">Privacy</a>
       <a href="#faq" data-spy="faq">FAQ</a>
     </nav>
@@ -241,7 +254,7 @@ footer{border-top:1px solid var(--warm-border);padding:64px 0 44px;color:var(--s
         <button class="dd-opt" role="option" data-lang="ja" aria-selected="false">日本語<small>JA</small></button>
       </div>
     </div>
-    <a class="btn btn-orange" href="https://github.com/ppgs8903/postlingo">GitHub</a>
+    <a class="btn btn-orange" href="https://github.com/ppgs8903/postlingo/releases/download/v0.5.7/postlingo-v0.5.7.zip" data-i18n="navDownload">Download v0.5.7</a>
   </div>
 </header>
 
@@ -259,7 +272,7 @@ footer{border-top:1px solid var(--warm-border);padding:64px 0 44px;color:var(--s
         <span class="chip">Target language <b>your choice</b></span>
       </div>
       <div class="cta reveal in d3">
-        <a class="btn btn-orange" href="#install" data-i18n="ctaInstall">Install PostLingo</a>
+        <a class="btn btn-orange" href="https://github.com/ppgs8903/postlingo/releases/download/v0.5.7/postlingo-v0.5.7.zip" data-i18n="ctaInstall">Download PostLingo v0.5.7</a>
         <a class="btn btn-sand" href="#screenshots" data-i18n="ctaSee">See it in action</a>
       </div>
       <p class="note reveal in d3">No Reddit API calls · Only content already visible on the page · Your API key never leaves your browser</p>
@@ -337,9 +350,29 @@ footer{border-top:1px solid var(--warm-border);padding:64px 0 44px;color:var(--s
     <h2 class="reveal">Running in under a minute.</h2>
     <p class="sub reveal d1">PostLingo is distributed as source for developer-mode loading while it matures.</p>
     <div class="steps">
-      <div class="step reveal"><div class="num">1</div><h3>Get the code</h3><p>Clone <code>github.com/ppgs8903/postlingo</code> or download the repository ZIP and unzip it.</p></div>
+      <div class="step reveal"><div class="num">1</div><h3>Download the ZIP</h3><p><a href="https://github.com/ppgs8903/postlingo/releases/download/v0.5.7/postlingo-v0.5.7.zip"><b>postlingo-v0.5.7.zip</b></a> from the <a href="https://github.com/ppgs8903/postlingo/releases/tag/v0.5.7">GitHub Release</a>, then unzip it.</p></div>
       <div class="step reveal d1"><div class="num">2</div><h3>Load unpacked</h3><p>Open <code>chrome://extensions/</code>, enable <b>Developer mode</b>, click <b>Load unpacked</b> and select the folder.</p></div>
       <div class="step reveal d2"><div class="num">3</div><h3>Open Reddit</h3><p>Visit any post or feed. Translation starts automatically; tap the orange button to switch language, long-press for the panel.</p></div>
+    </div>
+    <div class="dl-row reveal">
+      <a class="btn btn-orange" href="https://github.com/ppgs8903/postlingo/releases/download/v0.5.7/postlingo-v0.5.7.zip" data-i18n="ctaInstall">Download PostLingo v0.5.7</a>
+      <span class="dl-meta">v0.5.7 · Chrome Manifest V3 · <a href="https://github.com/ppgs8903/postlingo/releases/tag/v0.5.7">Release notes</a> · <a href="https://github.com/ppgs8903/postlingo/releases">All releases</a></span>
+    </div>
+  </div>
+</section>
+
+<section id="how" style="padding-top:24px">
+  <div class="wrap">
+    <p class="overline reveal" data-i18n="howOver">How to use</p>
+    <h2 class="reveal" data-i18n="howTitle">Open Reddit. It just translates.</h2>
+    <p class="sub reveal d1">No account, no setup required to start. Everything below works on content already visible in your tab.</p>
+    <div class="use-grid">
+      <div class="use-card reveal"><img src="assets/preview-feed.png" alt="Feed cards translated inline below the original" loading="lazy" decoding="async"><div class="use-body"><span class="use-num">1</span><h3>Auto-translate as you scroll</h3><p>Home, popular, subreddit, search, profile and post pages translate automatically. Title, body and comment translations sit right below the original, clearly labeled. Ads are skipped; image and video posts translate the title only.</p></div></div>
+      <div class="use-card reveal d1"><img src="assets/preview-langmenu.png" alt="Orange edge circle with the language menu open" loading="lazy" decoding="async"><div class="use-body"><span class="use-num">2</span><h3>Tap the orange circle for language</h3><p>The floating orange button only switches language: tap it, pick a target language, and the page re-translates. Drag it to either edge; it snaps and never disappears.</p></div></div>
+      <div class="use-card reveal d2"><img src="assets/preview-wide.png" alt="PostLingo panel with Translate, Collection and Settings tabs" loading="lazy" decoding="async"><div class="use-body"><span class="use-num">3</span><h3>Long-press for the panel</h3><p>Long-press or right-click the circle to open the panel: <b>Translate</b> (translate page, Original / Bilingual / Translation modes), <b>Collection</b>, and <b>Settings</b>.</p></div></div>
+      <div class="use-card reveal"><img src="assets/preview-detail.png" alt="Post detail with title, body and comment translations separated" loading="lazy" decoding="async"><div class="use-body"><span class="use-num">4</span><h3>Copy, translate, collect per item</h3><p>Every post and reply gets Copy / Translate / + Collect buttons. Clicking them never navigates the card. Select any text for a quick translate-and-collect toolbar.</p></div></div>
+      <div class="use-card reveal d1"><img src="assets/preview-popup.png" alt="PostLingo popup settings" loading="lazy" decoding="async"><div class="use-body"><span class="use-num">5</span><h3>Pick your engine</h3><p>Use Chrome's built-in translator (one-time language-pack download, in-page), your own AI (OpenAI-compatible, DeepSeek, OpenRouter, Ollama or custom), or Auto — built-in first, your AI as fallback. Your key stays in local storage only.</p></div></div>
+      <div class="use-card reveal d2"><img src="assets/preview-icon.png" alt="PostLingo icon" loading="lazy" decoding="async"><div class="use-body"><span class="use-num">6</span><h3>Collect, polish, make an image</h3><p>Collected items can be copied as Markdown with source links, exported, AI-polished, or merged into a clean template image — source attribution always kept.</p></div></div>
     </div>
   </div>
 </section>
@@ -384,18 +417,29 @@ footer{border-top:1px solid var(--warm-border);padding:64px 0 44px;color:var(--s
         <li><a href="#screenshots">Screenshots</a></li>
         <li><a href="#features">Features</a></li>
         <li><a href="#install">Install</a></li>
+        <li><a href="#how">How to use</a></li>
+        <li><a href="https://github.com/ppgs8903/postlingo/releases/download/v0.5.7/postlingo-v0.5.7.zip">Download v0.5.7</a></li>
       </ul></div>
       <div><h4>Trust</h4><ul>
         <li><a href="#privacy">Privacy rules</a></li>
+        <li><a href="privacy.html">Privacy Policy</a></li>
+        <li><a href="terms.html">Terms of Use</a></li>
         <li><a href="#faq">FAQ</a></li>
       </ul></div>
       <div><h4>Source</h4><ul>
         <li><a href="https://github.com/ppgs8903/postlingo">GitHub repository</a></li>
+        <li><a href="https://github.com/ppgs8903/postlingo/releases/tag/v0.5.7">Release v0.5.7</a></li>
         <li><a href="https://github.com/ppgs8903/postlingo#readme">README</a></li>
+        <li><a href="https://github.com/ppgs8903/postlingo#license">License</a></li>
+      </ul></div>
+      <div><h4>友情链接 · Friends</h4><ul>
+        <li><a href="https://ppgs8903.github.io/LogicOraclyOrganizer/">玄知国学 LogicOracly · 算命</a></li>
+        <li><a href="https://meowstash.online/">MeowStash · 图片</a></li>
+        <li><a href="https://ppgs8903.github.io/pow-arcade/">POW! ARCADE · 游戏</a></li>
       </ul></div>
     </div>
     <div class="foot-bottom">
-      <span>PostLingo v0.5.7 · Manifest V3 · English / 中文 / 日本語</span>
+      <span>© 2026 PostLingo · v0.5.7 · Manifest V3 · English / 中文 / 日本語</span>
       <span>Independent tool, not affiliated with Reddit, Inc.</span>
     </div>
   </div>
@@ -472,18 +516,18 @@ footer{border-top:1px solid var(--warm-border);padding:64px 0 44px;color:var(--s
   });
   // language switcher: custom dropdown (button + listbox) + i18n strings
   var I18N = {
-    en:{navShots:'Screenshots',navFeatures:'Features',navInstall:'Install',navPrivacy:'Privacy',
+    en:{navShots:'Screenshots',navFeatures:'Features',navInstall:'Install',navHow:'How to use',navDownload:'Download v0.5.7',navPrivacy:'Privacy',howOver:'How to use',howTitle:'Open Reddit. It just translates.',
       heroTitle:'Read Reddit in <em>your</em> language.',
       heroLede:'PostLingo translates posts and replies inline — right below the original, automatically as you scroll. Collect what matters, polish it with your own AI, or turn it into a clean template image.',
-      ctaInstall:'Install PostLingo',ctaSee:'See it in action'},
-    zh:{navShots:'截图',navFeatures:'功能',navInstall:'安装',navPrivacy:'隐私',
+      ctaInstall:'Download PostLingo v0.5.7',ctaSee:'See it in action'},
+    zh:{navShots:'截图',navFeatures:'功能',navInstall:'安装',navHow:'怎么用',navDownload:'下载 v0.5.7',navPrivacy:'隐私',howOver:'怎么用',howTitle:'打开 Reddit，自动翻译。',
       heroTitle:'用<em>你的</em>语言读 Reddit。',
       heroLede:'PostLingo 把帖子和回复直接翻译在原文下方，滚动时自动翻译。收集重要的内容，用你自己的 AI 润色，或合并成干净的模板图片。',
-      ctaInstall:'安装 PostLingo',ctaSee:'看看效果'},
-    ja:{navShots:'スクリーンショット',navFeatures:'機能',navInstall:'インストール',navPrivacy:'プライバシー',
+      ctaInstall:'下载 PostLingo v0.5.7',ctaSee:'看看效果'},
+    ja:{navShots:'スクリーンショット',navFeatures:'機能',navInstall:'インストール',navPrivacy:'プライバシー',navHow:'使い方',navDownload:'ダウンロード v0.5.7',howOver:'使い方',howTitle:'Reddit を開くだけで、自動翻訳。',
       heroTitle:'<em>あなたの</em>言語で Reddit を読む。',
       heroLede:'PostLingo は投稿と返信を原文のすぐ下に翻訳します。スクロールに合わせて自動翻訳。大切な投稿を集め、自分の AI で推敲したり、テンプレート画像にまとめたりできます。',
-      ctaInstall:'PostLingo をインストール',ctaSee:'実際の画面を見る'}
+      ctaInstall:'PostLingo v0.5.7 をダウンロード',ctaSee:'実際の画面を見る'}
   };
   var dd = document.getElementById('langDD'), ddBtn = document.getElementById('langBtn'),
       opts = Array.prototype.slice.call(dd.querySelectorAll('.dd-opt')), focusIdx = 0;
