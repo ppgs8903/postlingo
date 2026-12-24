@@ -1,0 +1,87 @@
+# PostLingo — full description for AI readers
+
+> PostLingo is a free Chrome extension (Manifest V3, version 1.0.0) that translates Reddit posts and replies inline, directly below the original text, so readers can read Reddit in their own language without copy-pasting into a translation site. It never calls the Reddit API.
+
+## What it is
+
+PostLingo is an independent personal tool, not affiliated with Reddit, Inc. It was built by one maker who got tired of copy-pasting paragraphs into a translation site while reading long Reddit threads. It runs entirely in the reader's own browser and modifies only the reader's own view of the page.
+
+- Website: https://ppgs8903.github.io/postlingo/
+- Download (v1.0.0 zip): https://github.com/ppgs8903/postlingo/releases/download/v1.0.0/postlingo-v1.0.0.zip
+- Release notes: https://github.com/ppgs8903/postlingo/releases/tag/v1.0.0
+- Source code: https://github.com/ppgs8903/postlingo
+- Blog: https://ppgs8903.github.io/postlingo/blog/
+- Privacy policy: https://ppgs8903.github.io/postlingo/privacy.html
+- Terms: https://ppgs8903.github.io/postlingo/terms.html
+
+## How translation works
+
+- Translations are inserted inline below the original title, body, and each reply. The original text is never modified. Display modes: Original, Bilingual (default), Translation only.
+- Title, body, and reply translations are visually distinct and labeled with the engine that produced them.
+- Auto-translate is on by default: visible posts and replies translate on page load and as new content appears while scrolling. It can be turned off, and the choice is remembered.
+- A Translate page action translates the post and every currently visible reply with progress and cancel. Single items can be translated or retranslated individually.
+- An orange floating circle button on the screen edge switches the target language. Long-press, right-click, or Shift+Enter opens the panel with Translate, Collection, and Settings tabs.
+
+## Translation engines
+
+Two engines are supported, and the user chooses:
+
+1. Chrome's built-in Translator API. Translation runs on-device after a one-time language-pack download per language pair. Fast and free; good for scrolling feeds. If a pack is not downloaded yet, PostLingo shows an inline "Download & translate" card; the click starts the download (Chrome requires a user gesture), progress shows in place, and the pending translation resumes automatically. No new tab or window is opened.
+2. The user's own AI provider, any OpenAI-compatible endpoint (presets for OpenAI-compatible, DeepSeek, OpenRouter, local Ollama, and custom). Better with context, slang, and long threads. AI polish and AI image-condensing use this engine.
+
+Engine setting: Auto (built-in first, fall back to the user's AI), Built-in only, or My AI only. Target language is selectable in Settings or from the edge-button language menu; nothing is hardcoded. Source language is auto-detected with manual override. The interface itself ships in English (default), Chinese, and Japanese, switchable live, separate from the translation target language.
+
+## Collect, copy, polish, image
+
+- Every post and reply has Copy / Translate / + Collect buttons. Clicking them never navigates the card.
+- Copy produces Markdown with author, subreddit, and the original permalink; bilingual once translated.
+- The Collection panel lists collected items; clicking a row scrolls back to the original and highlights it. Copy all, export as Markdown, or clear.
+- AI polish rewrites collected text with the user's own AI under a prompt that forbids inventing facts absent from the original. Polished text stays editable.
+- Merge into image renders collected content into template images (light/dark, 3:4, 1:1, long image, 1080px wide). Layout is drawn programmatically with Canvas so text stays accurate; the AI only selects and compresses text. A source attribution footer is always retained and cannot be removed.
+
+## Privacy and safety rules
+
+- No Reddit API calls. No .json endpoints, no fetch/XHR interception, no OAuth.
+- Only content already rendered and visible on the page is read. Hidden, collapsed, spoiler-blurred, or NSFW-blurred text is never extracted. The extension never auto-scrolls and never expands collapsed comments.
+- Ads and promoted posts are never translated, never given buttons, and never counted. Settings, private messages, compose, and account pages are never injected.
+- No voting, posting, or commenting automation. Ads are skipped, not removed. Vote counts are never changed.
+- The user's AI API key is stored only in chrome.storage.local on their device, never synced, and sent only to the endpoint the user configured. PostLingo has no server, no telemetry, no analytics, no remote code.
+- Permissions are minimal: storage, offscreen (for the built-in translator), activeTab, content scripts only on reddit.com, and optional host permission for the user-configured AI origin.
+- Injected UI lives in Shadow DOM, isolated from Reddit's CSS, and does not restyle Reddit's own content except hiding originals in Translation-only mode.
+
+## Supported pages
+
+Home feed, r/popular, r/all, subreddit listings, search results (posts and comments), user profiles (overview, posts, comments), saved/upvoted/history lists, multireddits and custom feeds, post detail pages, single-comment permalinks, and community wiki text. Feed cards translate the title plus any visible text snippet. Image, video, gallery, and link posts translate the title only; media is never touched and there is no OCR. Titles already in the target language are skipped and counted in the status line.
+
+## Install
+
+1. Download postlingo-v1.0.0.zip from the GitHub Release and unzip it.
+2. Open chrome://extensions and enable Developer mode.
+3. Click "Load unpacked" and select the unzipped folder.
+4. Open Reddit. Translation starts automatically.
+
+## FAQ
+
+Q: Which languages can I translate into?
+A: Any language Chrome's built-in translator or the user's AI supports. The target is picked in Settings or from the orange button's language menu. The interface ships in English, Chinese, and Japanese.
+
+Q: Why does it ask to download a language pack?
+A: Chrome's built-in translator needs a one-time pack per language pair. PostLingo shows an inline card; one click downloads it and translation continues automatically, with no new tab or window.
+
+Q: Does it work on the home feed and r/popular?
+A: Yes, along with search, profiles, saved lists, multireddits, post pages, single-comment links, and wiki text. Ads are always skipped.
+
+Q: Can I turn auto-translate off?
+A: Yes, in the panel's Translate tab or Settings. The choice is remembered; manual translation still works.
+
+Q: Is PostLingo affiliated with Reddit?
+A: No. It is an independent personal tool. It does not modify votes, post on the user's behalf, or remove ads.
+
+Q: Does it call the Reddit API or scrape Reddit?
+A: No. It reads only text already visible in the user's own tab and inserts translations into the user's own view. It makes no Reddit network requests of its own.
+
+## Blog posts
+
+- Why I built PostLingo: https://ppgs8903.github.io/postlingo/blog/why-i-built-postlingo.html — the copy-paste afternoon that started it, plus three real bugs (duplicate buttons, translation above the title, the language-pack gesture problem). Chinese full text with English version.
+- Built-in translator vs your own AI: https://ppgs8903.github.io/postlingo/blog/builtin-vs-own-ai.html — how to choose between the two engines.
+- Collect, polish, merge into an image: https://ppgs8903.github.io/postlingo/blog/collect-polish-image.html — the workflow after reading.

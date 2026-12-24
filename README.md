@@ -6,13 +6,13 @@
 Translate &amp; collect Reddit posts and replies — inline, bilingual, automatic.</p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-0.5.7-f97316">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.0.0-f97316">
   <img alt="Chrome MV3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-141413">
   <img alt="Interface languages" src="https://img.shields.io/badge/UI-English%20%C2%B7%20%E4%B8%AD%E6%96%87%20%C2%B7%20%E6%97%A5%E6%9C%AC%E8%AA%9E-e8e6dc">
   <img alt="No Reddit API" src="https://img.shields.io/badge/Reddit%20API-never%20called-5e5d59">
 </p>
 
-<p align="center">🌐 <a href="https://ppgs8903.github.io/postlingo/"><b>Website &amp; screenshots</b></a></p>
+<p align="center">🌐 <a href="https://ppgs8903.github.io/postlingo/"><b>Website &amp; screenshots</b></a> · 📝 <a href="https://ppgs8903.github.io/postlingo/blog/"><b>Blog</b></a></p>
 
 ![PostLingo translating a Reddit feed inline](docs/assets/preview-feed.png)
 
@@ -30,7 +30,7 @@ in Settings → Interface language and apply live to the popup and in-page UI.
 
 ## Download
 
-**[Download PostLingo v0.5.7 (zip)](https://github.com/ppgs8903/postlingo/releases/download/v0.5.7/postlingo-v0.5.7.zip)** · [Release notes](https://github.com/ppgs8903/postlingo/releases/tag/v0.5.7) · [Website](https://ppgs8903.github.io/postlingo/)
+**[Download PostLingo v1.0.0 (zip)](https://github.com/ppgs8903/postlingo/releases/download/v1.0.0/postlingo-v1.0.0.zip)** · [Release notes](https://github.com/ppgs8903/postlingo/releases/tag/v1.0.0) · [Website](https://ppgs8903.github.io/postlingo/)
 
 Unzip, open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the unzipped folder. Then open Reddit — translation starts automatically. See [How to use](https://ppgs8903.github.io/postlingo/#how).
 

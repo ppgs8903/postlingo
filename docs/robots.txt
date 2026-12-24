@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ppgs8903.github.io/postlingo/sitemap.xml

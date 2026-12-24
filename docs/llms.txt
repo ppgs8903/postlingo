@@ -1,0 +1,31 @@
+# PostLingo
+
+> PostLingo is a free Chrome extension (Manifest V3, v1.0.0) that translates Reddit posts and replies inline, directly below the original text. It never calls the Reddit API and only reads content already visible on the page.
+
+PostLingo is an independent personal tool, not affiliated with Reddit, Inc. It adds bilingual translation, one-click collect, Markdown copy, AI polish, and template-image generation to the reader's own browser view. Ads and promoted posts are never translated. Auto-translate is on by default and follows infinite scroll.
+
+## Key facts
+
+- Current version: 1.0.0 (Chrome Manifest V3)
+- Download: https://github.com/ppgs8903/postlingo/releases/download/v1.0.0/postlingo-v1.0.0.zip
+- Website: https://ppgs8903.github.io/postlingo/
+- Source: https://github.com/ppgs8903/postlingo
+- Translation engines: Chrome built-in Translator API (on-device, after a one-time language-pack download) or the user's own OpenAI-compatible AI endpoint (DeepSeek, OpenRouter, Ollama, custom). Auto mode tries built-in first.
+- Interface languages: English (default), Chinese, Japanese. Target language is user-selectable, never hardcoded.
+- Privacy: no Reddit API calls, no network interception, no auto-scroll, no extraction of hidden/collapsed/spoiler text, no telemetry, no server. The user's AI API key is stored only in chrome.storage.local.
+- Pages supported: home feed, r/popular, r/all, subreddit listings, search results, user profiles, saved/upvoted lists, multireddits, post detail, single-comment permalinks, community wiki text.
+
+## Install
+
+Download the zip, unzip it, open chrome://extensions, enable Developer mode, click "Load unpacked", select the unzipped folder, then open Reddit. Translation starts automatically.
+
+## Pages
+
+- [Home](https://ppgs8903.github.io/postlingo/): features, screenshots, install, how to use, FAQ
+- [Blog](https://ppgs8903.github.io/postlingo/blog/): maker notes in Chinese and English
+- [Why I built PostLingo](https://ppgs8903.github.io/postlingo/blog/why-i-built-postlingo.html)
+- [Built-in translator vs your own AI](https://ppgs8903.github.io/postlingo/blog/builtin-vs-own-ai.html)
+- [Collect, polish, merge into an image](https://ppgs8903.github.io/postlingo/blog/collect-polish-image.html)
+- [Privacy Policy](https://ppgs8903.github.io/postlingo/privacy.html)
+- [Terms of Use](https://ppgs8903.github.io/postlingo/terms.html)
+- [Full text for AI readers](https://ppgs8903.github.io/postlingo/llms-full.txt)

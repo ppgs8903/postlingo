@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>复制粘贴翻译了四十多次之后，我决定自己写个插件 — PostLingo</title>
+<meta name="description" content="一个下午在 Reddit 上复制粘贴翻译四十多次之后，我写了 PostLingo：译文直接放在原文下面，不调用 Reddit API。附三个真实踩坑：按钮长两个、译文跑到标题上面、语言包下载。">
+<link rel="canonical" href="https://ppgs8903.github.io/postlingo/blog/why-i-built-postlingo.html">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="PostLingo">
+<meta property="og:title" content="复制粘贴翻译了四十多次之后，我决定自己写个插件">
+<meta property="og:description" content="一个下午在 Reddit 上复制粘贴翻译四十多次之后，我写了 PostLingo：译文直接放在原文下面，不调用 Reddit API。附三个真实踩坑：按钮长两个、译文跑到标题上面、语言包下载。">
+<meta property="og:image" content="https://ppgs8903.github.io/postlingo/assets/preview-feed.png">
+<meta property="og:url" content="https://ppgs8903.github.io/postlingo/blog/why-i-built-postlingo.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="复制粘贴翻译了四十多次之后，我决定自己写个插件">
+<meta name="twitter:description" content="一个下午在 Reddit 上复制粘贴翻译四十多次之后，我写了 PostLingo：译文直接放在原文下面，不调用 Reddit API。附三个真实踩坑：按钮长两个、译文跑到标题上面、语言包下载。">
+<meta name="twitter:image" content="https://ppgs8903.github.io/postlingo/assets/preview-feed.png">
+<link rel="icon" href="../assets/icon.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "复制粘贴翻译了四十多次之后，我决定自己写个插件", "description": "一个下午在 Reddit 上复制粘贴翻译四十多次之后，我写了 PostLingo：译文直接放在原文下面，不调用 Reddit API。附三个真实踩坑：按钮长两个、译文跑到标题上面、语言包下载。", "datePublished": "2026-12-24", "inLanguage": ["zh-CN", "en"], "image": "https://ppgs8903.github.io/postlingo/assets/preview-feed.png", "url": "https://ppgs8903.github.io/postlingo/blog/why-i-built-postlingo.html", "author": {"@type": "Person", "name": "PostLingo maker"}, "publisher": {"@type": "Organization", "name": "PostLingo"}}</script>
+<style>:root{--parchment:#f5f4ed;--ivory:#faf9f5;--sand:#e8e6dc;--cream:#f0eee6;--ink:#141413;--olive:#5e5d59;--orange:#f97316;--deep:#c2410c;--serif:Georgia,"Songti SC","SimSun",serif;--sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}body{background:var(--parchment);color:var(--ink);font-family:var(--sans);font-size:17.5px;line-height:1.85}
+.wrap{max-width:760px;margin:0 auto;padding:0 24px}
+header{border-bottom:1px solid var(--cream);background:rgba(245,244,237,.9);position:sticky;top:0;z-index:5}
+header .wrap{display:flex;align-items:center;gap:24px;height:62px;max-width:820px}
+.brand{display:flex;align-items:center;gap:9px;font-family:var(--serif);font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{width:30px;height:30px;border-radius:8px}
+nav{margin-left:auto;display:flex;gap:18px;font-size:15px}nav a{color:var(--olive);text-decoration:none}nav a:hover{color:var(--deep)}
+.meta{font-size:13px;color:var(--deep);font-weight:700;letter-spacing:.06em;margin:48px 0 12px}
+h1{font-family:var(--serif);font-weight:500;font-size:38px;line-height:1.35;margin-bottom:26px}
+h2{font-family:var(--serif);font-weight:500;font-size:26px;margin:40px 0 14px}
+p{margin-bottom:18px}
+figure{margin:28px 0}figure img{width:100%;border-radius:14px;border:1px solid var(--cream)}
+figcaption{font-size:14px;color:var(--olive);margin-top:8px;text-align:center}
+.en{border-top:1px solid var(--cream);margin-top:52px;padding-top:8px;color:#33322e}
+.dl{background:var(--ivory);border:1px solid var(--cream);border-radius:16px;padding:24px;margin:44px 0}
+.dl a.btn{display:inline-block;background:var(--orange);color:#fff;padding:12px 22px;border-radius:12px;text-decoration:none;font-weight:600}
+footer{border-top:1px solid var(--cream);margin-top:40px;padding:28px 0 44px;color:var(--olive);font-size:14px}
+footer a{color:var(--deep);text-decoration:none}
+@media(max-width:640px){h1{font-size:30px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<a class="brand" href="../"><img src="../assets/icon.png" alt="">PostLingo</a>
+<nav><a href="../">首页</a><a href="./">博客</a><a href="https://github.com/ppgs8903/postlingo/releases/download/v1.0.0/postlingo-v1.0.0.zip">下载 v1.0.0</a></nav>
+</div></header>
+<main class="wrap">
+
+<div class="meta">2026-12-24 · 开发手记</div>
+<h1>复制粘贴翻译了四十多次之后，我决定自己写个插件</h1>
+<p>先说那天下午发生了什么。</p>
+<p>我在 Reddit 上看一个长帖，底下回复比正文还长，越看越有意思。问题是我的英文没好到能一口气读完。于是流程变成了这样：选中一段，复制，切到翻译网站，粘贴，看完，切回来，在页面上找刚才读到哪一行了。</p>
+<p>找位置这一步最烦人。回复是嵌套的，一层套一层，切回来经常认错楼层。</p>
+<p>我数了一下，一个下午复制粘贴了四十多次。数到后面我停下来想，这事不对。翻译本身不难，难的是来回搬运。机器应该替我干搬运，我只负责看。</p>
+<h2>第一版：能用，但很丑</h2>
+<p>我的要求其实很简单。译文就放在原文下面，一段英文一段中文，对着看。不用跳页，不用复制。</p>
+<p>还有一条我一开始就定死了：不调用 Reddit 的 API。只读页面上已经显示出来的文字。你在屏幕上能看到什么，插件就翻什么；折叠起来的回复、被模糊的剧透，它都不碰。这条规矩后面救了我很多次，因为它把事情的边界划得很清楚。</p>
+<p>第一版很快做出来了。能翻。但右侧面板是我自己随手画的，看着就像个没做完的作业。后来我把界面推倒重来，面板、按钮、间距全部重新排。那几天版本号涨得很快，从 0.1 一路涨到 0.5。</p>
+<figure><img src="../assets/preview-feed.png" alt="Reddit 信息流里，每条帖子下面直接跟着译文" loading="lazy"><figcaption>现在的信息流：标题和正文的译文直接跟在原文下面，不用点开。</figcaption></figure>
+<h2>三个真坑，一个比一个具体</h2>
+<p>第一个坑：按钮长了两个。</p>
+<p>有一天打开首页，每条帖子下面有两排一模一样的「复制 / 翻译 / 收集」。查了半天，原因是我的通用识别逻辑把帖子正文误认成了一条回复，于是正文被挂了两次按钮。修法不复杂：识别时不许钻进帖子组件内部，同一个内容只许挂一次。但找这个原因花的时间，比写那段代码长。</p>
+<p>第二个坑：译文跑到了标题上面。</p>
+<p>我把译文插在标题后面，代码上没毛病，可页面上它就是排在英文标题的上方。最后发现是 Reddit 的插槽排序在起作用，我给译文盒子带了一个 slot 标记，它就被排到了标题前面。去掉标记，译文老老实实回到英文下面。就这么个小东西。</p>
+<figure><img src="../assets/preview-detail.png" alt="帖子详情页，标题译文带橘色标签，正文译文在正文下面" loading="lazy"><figcaption>标题译文和正文译文后来还加了标签，不然一眼分不清哪段是哪段。</figcaption></figure>
+<p>第三个坑最绕：语言包下载。</p>
+<p>Chrome 自带翻译，但每个语言对要先下载一个语言包，而且下载必须由用户的一次真实点击触发。我的翻译跑在一个隐藏的后台页面里，用户的点击传不过去，于是点了翻译，只得到一句英文报错。最后的解法是把下载框直接嵌进页面里的卡片，用户在卡片里点那一下，就是浏览器要的那个点击。下载完，刚才没翻完的内容自己接着翻。这个坑我卡了最久。</p>
+<h2>现在它长什么样</h2>
+<p>打开 Reddit 就自动翻，往下滚，新加载的帖子也自动翻。右边有个橘色圆钮，点一下换语言，长按打开面板。广告不翻，图片视频帖只翻标题，因为图里没有字可翻，我也不想去识别图片里的文字。</p>
+<figure><img src="../assets/preview-langmenu.png" alt="橘色圆钮点开的语言选择菜单" loading="lazy"><figcaption>圆钮只管一件事：换语言。别的都进面板。</figcaption></figure>
+<p>说到底，这个插件解决的就是那天下午的问题：别让我来回搬运了。做完之后我自己天天用，版本号也从 0.5.7 升到了 1.0.0。如果你也在 Reddit 上复制粘贴翻译过，欢迎试试，不好用就告诉我哪里不好用。</p>
+<div class="en">
+<h2>English version</h2>
+<p>One afternoon I was reading a long Reddit thread. The replies were better than the post. My English is not good enough to read it in one go, so the routine became: select a paragraph, copy, switch to a translation site, paste, read, switch back, then hunt for the line I was on. Nested replies make that last step miserable.</p>
+<p>I counted. Forty-something copy-pastes in one afternoon. That is when I stopped and thought: translation is not the hard part, the carrying is. A machine should do the carrying.</p>
+<p>So I wrote PostLingo. The translation sits right below the original, paragraph by paragraph. One rule from day one: never call the Reddit API. It only reads text already visible on the page. Collapsed replies and blurred spoilers are left alone.</p>
+<p>Three real bugs along the way. Buttons appeared twice, because my generic detection mistook a post body for a reply. The title translation rendered above the English title, because a slot attribute let Reddit reorder it. And Chrome's built-in translator needs a real user click to download a language pack, but my translator ran in a hidden page where clicks never arrive, so the download box now lives inside an inline card you click directly.</p>
+<p>Now it just translates as you scroll, ads are skipped, and the orange circle on the edge switches language. It solved my afternoon problem. If you have copy-pasted your way through Reddit too, give it a try.</p>
+</div>
+
+<div class="dl"><p>想试试的话，插件在这里。解压后在 chrome://extensions 打开开发者模式，加载已解压的扩展程序就行。</p>
+<a class="btn" href="https://github.com/ppgs8903/postlingo/releases/download/v1.0.0/postlingo-v1.0.0.zip">下载 PostLingo v1.0.0</a></div>
+</main>
+<footer><div class="wrap">© 2026 PostLingo · <a href="./">博客</a> · <a href="../privacy.html">隐私</a> · <a href="../terms.html">条款</a> · <a href="https://github.com/ppgs8903/postlingo">GitHub</a><br>独立工具，与 Reddit 无关。</div></footer>
+</body>
+</html>

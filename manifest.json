@@ -45,7 +45,7 @@
     "offscreen",
     "activeTab"
   ],
-  "version": "0.5.7",
+  "version": "1.0.0",
   "short_name": "__MSG_appShortName__",
   "default_locale": "en",
   "web_accessible_resources": [
