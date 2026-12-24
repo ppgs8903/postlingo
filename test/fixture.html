@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture — simulated post page</title>
+<style>
+  body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f6f7f8;color:#1c1c1c;margin:0;padding:24px}
+  .wrap{max-width:760px;margin:0 auto}
+  shreddit-post,shreddit-comment{display:block;background:#fff;border:1px solid #ddd;border-radius:12px;padding:16px 18px;margin:0 0 14px}
+  shreddit-comment{margin-left:26px}
+  shreddit-comment shreddit-comment{margin:12px 0 0 26px;border:none;border-left:2px solid #e5e7eb;border-radius:0;padding:4px 0 4px 14px}
+  .meta{font-size:12px;color:#787c7e}
+  h1{font-size:19px;line-height:1.4;margin:8px 0}
+  .md{font-size:14px;line-height:1.65}
+  .md p{margin:6px 0}
+  .actions{font-size:12px;color:#787c7e;margin-top:10px}
+</style>
+<script>
+if (new URLSearchParams(location.search).get('hostile')) {
+  const h = document.createElement('style');
+  h.textContent = `
+    button{font-size:20px;padding:16px 32px;background:red;color:yellow;
+      border:4px solid purple;border-radius:0;height:70px;line-height:2}
+    input,select,textarea{font-size:22px;padding:18px;height:64px;background:pink}
+    *{line-height:2}
+    div,span,p{font-size:19px}
+    body{color:red!important}
+    .wrap,h1,p,div,span{color:#ff00ff}
+    shreddit-post{display:flex;flex-direction:column}
+    shreddit-comment{display:grid}
+    .md{display:grid}
+    .wrap{max-width:1100px}`;
+  document.head.appendChild(h);
+}
+</script>
+</head>
+<body>
+<div class="wrap">
+  <shreddit-post post-title="I rebuilt my tiny arcade game three times. Here is what finally worked."
+    author="example" subreddit-name="gamedev" permalink="/r/gamedev/comments/abc123/rebuilt/" score="1240">
+    <div class="meta">r/gamedev · u/example · 3 hr. ago</div>
+    <div slot="title"><h1>I rebuilt my tiny arcade game three times. Here is what finally worked.</h1></div>
+    <div slot="text-body"><div class="md" id="t3_abc123-post-rtjson-content">
+      <p>The first version looked busy, but nobody understood what to tap.</p>
+      <p>Removing effects made the game feel faster, not emptier.</p>
+    </div></div>
+    <div class="actions">↑ 1.2k ↓ &nbsp; 💬 248 &nbsp; Share</div>
+  </shreddit-post>
+
+  <shreddit-comment author="player_one" score="842" depth="0" permalink="/r/gamedev/comments/abc123/rebuilt/c1/">
+    <div class="meta">u/player_one · ↑ 842</div>
+    <div slot="comment"><div class="md" id="t1_c1-comment-rtjson-content">
+      <p>Removing effects made it feel faster. That is the whole lesson.</p>
+    </div></div>
+    <div class="actions">↑ 842 ↓ &nbsp; Reply</div>
+    <shreddit-comment author="indie_dev" score="517" depth="1" permalink="/r/gamedev/comments/abc123/rebuilt/c2/">
+      <div class="meta">u/indie_dev · ↑ 517</div>
+      <div slot="comment"><div class="md" id="t1_c2-comment-rtjson-content">
+        <p>Players forgive simple. They never forgive confusing.</p>
+      </div></div>
+      <div class="actions">↑ 517 ↓ &nbsp; Reply</div>
+    </shreddit-comment>
+  </shreddit-comment>
+
+  <shreddit-comment author="collapsed_user" score="12" depth="0" permalink="/r/gamedev/comments/abc123/rebuilt/c3/">
+    <div class="meta">u/collapsed_user · ↑ 12</div>
+    <div slot="comment" style="display:none"><div class="md" id="t1_c3-comment-rtjson-content">
+      <p>HIDDEN COLLAPSED TEXT THAT MUST NEVER BE EXTRACTED.</p>
+    </div></div>
+    <div class="actions">↑ 12 ↓ &nbsp; Reply</div>
+  </shreddit-comment>
+</div>
+
+<script>
+if (new URLSearchParams(location.search).get('generic')) {
+  document.querySelector('.wrap').innerHTML = `
+  <main>
+    <article class="post-card">
+      <div class="meta"><a href="/r/gamedev/">r/gamedev</a> · <a href="/user/example/">u/example</a></div>
+      <h1>Generic layout post title that must be detected</h1>
+      <div class="md"><p>This generic body paragraph is long enough to be real post content.</p>
+      <p>A second generic paragraph proves body blocks are extracted visibly.</p></div>
+    </article>
+    <section class="comments">
+      <div class="comment"><div class="meta"><a href="/user/player_one/">u/player_one</a></div>
+        <div class="md"><p>Generic comment one, visible and translatable.</p></div></div>
+      <div class="comment"><div class="meta"><a href="/user/indie_dev/">u/indie_dev</a></div>
+        <div class="md"><p>Generic comment two, also visible and translatable.</p></div></div>
+      <div class="comment" style="display:none"><div class="md">
+        <p>HIDDEN COLLAPSED GENERIC TEXT THAT MUST NEVER BE EXTRACTED.</p></div></div>
+    </section>
+  </main>`;
+}
+</script>
+<script>
+/* ---- chrome.* + AI endpoint stub (fixture only, not shipped in zip root flow) ---- */
+window.__fixtureLog = [];
+window.addEventListener('error', (e) => { window.__fixtureError = String(e.message); document.title = 'FIXTURE-ERROR ' + e.message; });
+window.addEventListener('unhandledrejection', (e) => { document.title = 'FIXTURE-ERROR ' + (e.reason?.message || e.reason) + ' CHECKS ' + JSON.stringify(window.__checks || {}); });
+window.__clipboard = [];
+window.__downloads = [];
+window.__confirmResult = true;
+window.confirm = () => window.__confirmResult;
+Object.defineProperty(navigator, 'clipboard', { value: {
+  writeText: async (t) => { window.__clipboard.push(t); },
+  write: async () => {},
+} });
+document.addEventListener('click', (e) => {
+  const a = e.target.closest?.('a[download]');
+  if (a) { e.preventDefault(); window.__downloads.push(a.download); }
+}, true);
+const canned = {
+  'translate-post': '[[TITLE]]\n我把自己的小街机游戏重做了三次，这才是最后管用的做法。\n[[BODY]]\n第一版看起来很热闹，但没人看懂该点哪里。\n\n删掉特效后，游戏反而感觉更快了，而不是更空。',
+  'translate-1': '删掉特效反而让它感觉更快，这就是全部经验。',
+  'translate-2': '玩家能接受简单，但永远不能接受看不懂。',
+  polish: '小街机游戏我重做了三遍，最后发现：做减法才管用。\n\n第一版热闹是热闹，可没人看懂点哪儿。特效一删，游戏反而更快了。',
+  condense: JSON.stringify({
+    title: '小街机游戏重做三遍，最后管用的是做减法',
+    intro: '第一版看起来很热闹，但没人看懂该点哪里。删掉特效后，游戏反而感觉更快了，而不是更空。',
+    quotes: [
+      { text: '删掉特效反而让它感觉更快，这就是全部经验。', author: 'u/player_one · ↑ 842' },
+      { text: '玩家能接受简单，但永远不能接受看不懂。', author: 'u/indie_dev · ↑ 517' },
+    ],
+  }),
+};
+let translateCount = 0;
+window.chrome = {
+  storage: {
+    local: {
+      _data: { autoDefaultMigrated: true, settings: { displayMode: 'both', showButtons: true, engine: 'auto', sourceLang: 'auto', targetCode: 'zh', uiLang: 'en', autoTranslate: false },
+        ...(new URLSearchParams(location.search).get('shot') === 'corrupt'
+          ? { panelState: { mode: 'tucked', rect: { left: 99999, top: -500, width: 99999, height: 99999 },
+              edge: 'nowhere', iconEdge: 'nowhere', iconTop: 99999, view: 'bogus' } } : {}) },
+      get: async function (keys) {
+        const out = {};
+        for (const k of [].concat(keys || Object.keys(this._data))) {
+          if (k in this._data) out[k] = JSON.parse(JSON.stringify(this._data[k]));
+        }
+        return out;
+      },
+      set: async function (obj) {
+        const changes = {};
+        for (const [k, v] of Object.entries(obj)) {
+          changes[k] = { oldValue: this._data[k], newValue: JSON.parse(JSON.stringify(v)) };
+          this._data[k] = JSON.parse(JSON.stringify(v));
+        }
+        (window.__storageListeners || []).forEach((fn) => fn(changes, 'local'));
+      },
+      remove: async function (keys) { for (const k of [].concat(keys)) delete this._data[k]; },
+    },
+    onChanged: { addListener: (fn) => { (window.__storageListeners ||= []).push(fn); } },
+  },
+  runtime: {
+    getURL: (p) => (window.__dlBlock && p === 'download.html') ? '/no-such-download.html' : '/' + p,
+    connect: () => {
+      const listeners = [];
+      return {
+        onMessage: { addListener: (fn) => listeners.push(fn) },
+        onDisconnect: { addListener: () => {} },
+        disconnect: () => {},
+        postMessage: (msg) => {
+          if (msg.type !== 'ai') return;
+          window.__fixtureLog.push(msg.task + ':' + JSON.stringify(msg.payload).slice(0, 200));
+          let text;
+          if (msg.task === 'translate' && msg.payload.engineOverride === 'own')
+            text = '（大模型版）删掉特效反而让它感觉更快，这就是全部经验。';
+          else if (msg.task === 'translate' && (msg.payload.text || '').length < 40 && (msg.payload.text || '').includes('feel faster'))
+            text = '感觉更快了。';
+          else if (msg.task === 'translate') text = canned['translate-' + (++translateCount)] || '译文';
+          else if (msg.task === 'polish') {
+            const t = msg.payload.text || '';
+            text = t.includes('全部经验') ? '特效一删，反而更快——经验就这一条。'
+              : t.includes('看不懂') ? '简单，玩家能忍；看不懂，不能忍。'
+              : canned.polish;
+          }
+          else text = canned[msg.task] || '';
+          // Stream in chunks like a real SSE endpoint.
+          const chunks = text.match(/[\s\S]{1,14}/g) || [];
+          let i = 0;
+          const tick = () => {
+            if (i < chunks.length) {
+              listeners.forEach((fn) => fn({ type: 'delta', id: msg.id, delta: chunks[i++] }));
+              setTimeout(tick, 15);
+            } else {
+              listeners.forEach((fn) => fn({ type: 'done', id: msg.id, text,
+                engineUsed: msg.payload.engineOverride || (msg.task.startsWith('translate') ? 'builtin' : 'own') }));
+            }
+          };
+          setTimeout(tick, 30);
+        },
+      };
+    },
+    sendMessage: (msg, cb) => {
+      if (msg.type === 'postlingo-builtin-availability') {
+        cb && cb({ ok: true, status: window.__packStatus || 'available',
+          sourceLanguage: 'en', targetLanguage: chrome.storage.local._data.settings.targetCode || 'zh' });
+      } else if (msg.type === 'postlingo-open-popup') {
+        window.__openPopup = msg;
+        cb && cb({ ok: true });
+      } else cb && cb({ ok: true });
+    },
+    onMessage: { addListener: (fn) => { window.__msgListener = fn; } },
+  },
+};
+</script>
+<script src="../lib/core.js"></script>
+<script src="../lib/vendor/i18next.min.js"></script>
+<script src="../lib/i18n.js"></script>
+<script src="../content.js"></script>
+<script>
+/* ---- Drive the real UI: first-design structure ---- */
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const waitFor = async (cond, ms = 4000) => {
+  const t0 = Date.now();
+  while (!cond() && Date.now() - t0 < ms) await wait(50);
+  return cond();
+};
+const deepAll = (root, sel) => {
+  const out = [];
+  const walk = (n) => {
+    if (!n.querySelectorAll) return;
+    n.querySelectorAll(sel).forEach((e) => out.push(e));
+    n.querySelectorAll('*').forEach((e) => { if (e.shadowRoot) walk(e.shadowRoot); });
+  };
+  walk(root);
+  return out;
+};
+const deep = (root, sel) => deepAll(root, sel)[0] || null;
+const longPress = async (el) => {
+  el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 10, clientY: 10 }));
+  await wait(750);
+  el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 10, clientY: 10 }));
+};
+const clickByText = (root, text) => {
+  const b = deepAll(root, 'button').find((x) => x.textContent.trim() === text);
+  if (!b) throw new Error('button not found: ' + text);
+  b.click();
+  return b;
+};
+(async () => {
+  const shot = new URLSearchParams(location.search).get('shot');
+  const noTrans = document.createElement('style');
+  noTrans.textContent = '#pl-panel,#pl-panel-tab{transition:none!important}';
+  document.head.appendChild(noTrans);
+  const killShadowTransitions = () => document.querySelectorAll('.pl-host').forEach((h) => {
+    if (!h.shadowRoot || h.shadowRoot.querySelector('.pl-notrans')) return;
+    const st = document.createElement('style');
+    st.className = 'pl-notrans';
+    st.textContent = '*{transition:none!important}';
+    h.shadowRoot.appendChild(st);
+  });
+  await wait(600);
+  if (new URLSearchParams(location.search).get('generic')) {
+    window.__checks = {};
+    await waitFor(() => deepAll(document, '.pl-bar').length >= 3, 6000);
+    window.__checks.genericBars = deepAll(document, '.pl-bar').length;
+    window.__checks.noShreddit = !document.querySelector('shreddit-post,shreddit-comment');
+    const gtab = deep(document, '#pl-panel-tab');
+    gtab.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 10, clientY: 10 }));
+    await wait(750);
+    gtab.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 10, clientY: 10 }));
+    await wait(450); killShadowTransitions();
+    const gpanel = deep(document, '#pl-panel');
+    window.__checks.genericPanelOpen = !!gpanel && gpanel.style.display !== 'none';
+    window.__checks.genericDefaultTranslateTab =
+      gpanel.querySelector('[data-view="translate"]').classList.contains('pl-on');
+    window.__checks.genericSummary = gpanel.querySelector('.pl-pn-summary').textContent;
+    window.__checks.genericStatus = gpanel.querySelector('.pl-pn-status').textContent;
+    gpanel.querySelector('[data-act="translate-page"]').click();
+    await waitFor(() => deepAll(document, '.pl-tr').length >= 3, 8000);
+    await wait(300);
+    window.__checks.genericTranslatedBoxes = deepAll(document, '.pl-tr').length;
+    window.__checks.genericHiddenNeverSent =
+      !window.__fixtureLog.join(' ').includes('HIDDEN COLLAPSED');
+    const gtr = deep(document, '.pl-tr-text');
+    window.__checks.genericTrColor = getComputedStyle(gtr).color;
+    window.__checks.genericStatusAfter = gpanel.querySelector('.pl-pn-status').textContent;
+    window.__checks.genericPanelHeight = Math.round(gpanel.getBoundingClientRect().height);
+    window.__done = true; document.title = 'FIXTURE-DONE ' + JSON.stringify(window.__checks); return;
+  }
+  if (shot === 'corrupt') {
+    const tabC = deep(document, '#pl-panel-tab');
+    const rc = tabC.getBoundingClientRect();
+    window.__checks = {
+      corruptTabVisible: !!tabC && tabC.style.display !== 'none' && rc.width === 56 && rc.height === 56,
+      corruptTabClamped: rc.top >= 0 && rc.bottom <= innerHeight && Math.round(innerWidth - rc.right) === 12,
+      corruptTabMark32: tabC.querySelector('.pl-tab-mark svg')?.getAttribute('width') === '32',
+    };
+    tabC.click();
+    await wait(250);
+    window.__checks.corruptClickOpensMenu = !!deep(document, '.pl-langmenu');
+    tabC.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 10, clientY: 10 }));
+    await wait(750);
+    tabC.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 10, clientY: 10 }));
+    await wait(450);
+    killShadowTransitions();
+    await wait(300);
+    const panelC = deep(document, '#pl-panel');
+    const pr = panelC.getBoundingClientRect();
+    window.__checks.corruptPanelInside = panelC.style.display !== 'none' &&
+      pr.left >= 0 && pr.top >= 0 && pr.right <= innerWidth && pr.width <= 560;
+    window.__checks.corruptDebug = [panelC.style.display, Math.round(pr.left),
+      Math.round(pr.top), Math.round(pr.right), Math.round(pr.width),
+      Math.round(pr.height), !!deep(document, '.pl-langmenu')].join('/');
+    window.__done = true; document.title = 'FIXTURE-DONE ' + JSON.stringify(window.__checks); return;
+  }
+  const post = document.querySelector('shreddit-post');
+  const comments = document.querySelectorAll('shreddit-comment');
+  window.__checks = {};
+  const barLabels = deepAll(post, '.pl-pill').map((b) => b.textContent.trim());
+  window.__checks.postBar = barLabels.join('/');
+  window.__checks.firstDesignBar = barLabels.join('/') === 'Copy/Translate/+ Collect';
+  window.__checks.collapsedHasNoBar = !deep(comments[2], '.pl-bar');
+  clickByText(post, 'Translate');
+  await waitFor(() => deepAll(post, '.pl-tr').length >= 2, 6000);
+  clickByText(comments[0], 'Translate');
+  await waitFor(() => deepAll(comments[0], 'button')
+    .some((b) => b.textContent.trim() === 'Retranslate with your AI'), 6000);
+  clickByText(comments[1], 'Translate');
+  await waitFor(() => deep(comments[1], '.pl-tr'), 6000);
+  await wait(400);
+  window.__checks.translatedBoxes = deepAll(document, '.pl-tr').length;
+  window.__checks.builtinLabel = deep(comments[0], '.pl-lbl').textContent;
+  window.__checks.trTextColor = getComputedStyle(deep(comments[0], '.pl-tr-text')).color;
+  window.__checks.trBoxBg = getComputedStyle(deep(comments[0], '.pl-tr')).backgroundColor;
+  window.__checks.trLabelColor = getComputedStyle(deep(comments[0], '.pl-lbl')).color;
+  window.__checks.trHostColor = deep(comments[0], '.pl-tr').plHost.style.color;
+  window.__checks.hideToggleLabel = deepAll(comments[0], '.pl-pill')
+    .map((b) => b.textContent.trim()).join('/');
+  // Retranslate link inside translation block swaps engine.
+  clickByText(comments[0], 'Retranslate with your AI');
+  await waitFor(() => deep(comments[0], '.pl-lbl')?.textContent.includes('your AI'), 6000);
+  window.__checks.ownLabel = deep(comments[0], '.pl-lbl').textContent;
+  window.__checks.ownText = deep(comments[0], '.pl-tr-text').textContent;
+  clickByText(comments[0], 'Retranslate with built-in');
+  await waitFor(() => deep(comments[0], '.pl-lbl')?.textContent.includes('built-in'), 6000);
+  window.__checks.backToBuiltin = deep(comments[0], '.pl-lbl').textContent;
+  window.__checks.noDuplicateBoxes = deepAll(comments[0], '.pl-tr')
+    .filter((n) => n.plHost?.closest('shreddit-comment') === comments[0]).length === 1;
+  // Hide / show toggle.
+  clickByText(comments[1], 'Hide translation');
+  await wait(100);
+  window.__checks.trHidden = deep(comments[1], '.pl-tr').classList.contains('pl-hide');
+  clickByText(comments[1], 'Show translation');
+  await wait(100);
+  window.__checks.trShown = !deep(comments[1], '.pl-tr').classList.contains('pl-hide');
+  window.__checks.hiddenNeverSent = !window.__fixtureLog.join(' ').includes('HIDDEN COLLAPSED');
+  // Copy-loaded message (popup 阅读）: visible only.
+  const loaded = await new Promise((res) => window.__msgListener({ type: 'postlingo-copy-loaded' }, {}, res));
+  window.__checks.copyLoadedOk = !!loaded?.ok && loaded.markdown.includes('rebuilt my tiny arcade') &&
+    !loaded.markdown.includes('HIDDEN COLLAPSED');
+  // Collect post + replies into the collection.
+  clickByText(post, '+ Collect');
+  clickByText(comments[0], '+ Collect');
+  clickByText(comments[1], '+ Collect');
+  await wait(200);
+  window.__checks.collectedLabel = deepAll(post, '.pl-pill')
+    .map((b) => b.textContent.trim()).join('/');
+  window.__checks.collectionPersisted = (chrome.storage.local._data.collection || []).length === 3;
+  if (shot === 'tab') {
+    const tab0 = deep(document, '#pl-panel-tab');
+    const tr0 = tab0.getBoundingClientRect();
+    window.__checks.tabSize = Math.round(tr0.width) + 'x' + Math.round(tr0.height);
+    window.__checks.tabAtRightEdge = Math.round(innerWidth - tr0.right) === 12;
+    window.__checks.tabTopPct = Math.round(tr0.top / innerHeight * 100);
+    window.__checks.noModebar = !deep(document, '.pl-modebar');
+    window.__checks.tabMark32 = tab0.querySelector('.pl-tab-mark svg')?.getAttribute('width') === '32';
+    window.__checks.tabNoLabel = !tab0.querySelector('.pl-tab-label') && tab0.textContent.trim() === '3' && getComputedStyle(tab0).borderRadius === '50%';
+    window.__done = true; document.title = 'FIXTURE-DONE ' + JSON.stringify(window.__checks); return;
+  }
+  const tab = deep(document, '#pl-panel-tab');
+  window.__checks.edgeTab = !!tab && tab.style.display !== 'none' && !tab.querySelector('.pl-tab-label');
+  tab.click();
+  await wait(250);
+  const langMenu = deep(document, '.pl-langmenu');
+  window.__checks.clickOpensLangMenu = !!langMenu;
+  window.__checks.langMenuNotPanel = !deep(document, '#pl-panel') ||
+    deep(document, '#pl-panel').style.display === 'none';
+  window.__checks.langMenuChecked = langMenu?.querySelector('button.pl-on')?.dataset.langCode;
+  window.__checks.langMenuOrange = langMenu
+    ? getComputedStyle(langMenu.querySelector('.pl-lang-title')).color : '';
+  if (shot === 'langmenu') {
+    window.__done = true; document.title = 'FIXTURE-DONE ' + JSON.stringify(window.__checks); return;
+  }
+  // Select Japanese: setting changes and translated items retranslate.
+  langMenu.querySelector('[data-lang-code="ja"]').click();
+  await waitFor(() => chrome.storage.local._data.settings.targetCode === 'ja', 4000);
+  await wait(1200);
+  window.__checks.langSelectSetsTarget =
+    chrome.storage.local._data.settings.targetCode === 'ja' &&
+    chrome.storage.local._data.settings.targetLang === '日本語';
+  window.__checks.langMenuClosedAfterSelect = !deep(document, '.pl-langmenu');
+  // Back to Chinese for the rest of the flow.
+  tab.click(); await wait(200);
+  deep(document, '.pl-langmenu [data-lang-code="zh"]').click();
+  await waitFor(() => chrome.storage.local._data.settings.targetCode === 'zh', 4000);
+  await wait(1200);
+  // Esc closes the menu.
+  tab.click(); await wait(200);
+  dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await wait(100);
+  window.__checks.langMenuEscCloses = !deep(document, '.pl-langmenu');
+  // Long-press opens the panel on the Translate tab.
+  tab.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 10, clientY: 10 }));
+  await wait(750);
+  tab.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 10, clientY: 10 }));
+  killShadowTransitions();
+  await wait(450);
+  killShadowTransitions();
+  const panel = deep(document, '#pl-panel');
+  window.__checks.longPressOpensPanel = !!panel && panel.style.display !== 'none';
+  window.__checks.defaultTranslateTab =
+    panel.querySelector('[data-view="translate"]').classList.contains('pl-on') &&
+    panel.querySelector('[data-nav="translate"]').classList.contains('pl-on');
+  window.__checks.panelTabLabels = [...panel.querySelectorAll('.pl-pn-tabs button')]
+    .map((b) => b.textContent.trim()).join('/');
+  window.__checks.statusLine = panel.querySelector('.pl-pn-status').textContent;
+  window.__checks.statusHasEnginePackLast = /Engine:/.test(window.__checks.statusLine) &&
+    /Pack:/.test(window.__checks.statusLine) && /Last:/.test(window.__checks.statusLine);
+  window.__checks.summaryLine = panel.querySelector('.pl-pn-summary').textContent;
+  window.__checks.autoToggleOnTranslateTab =
+    !!panel.querySelector('[data-view="translate"] .pl-set-auto') &&
+    !panel.querySelector('[data-view="settings"] .pl-set-auto');
+  if (shot === 'translate') {
+    window.__done = true; document.title = 'FIXTURE-DONE ' + JSON.stringify(window.__checks); return;
+  }
+  panel.querySelector('[data-nav="collection"]').click();
+  await wait(250);
+  window.__checks.collectionOpen = !!panel && panel.style.display !== 'none';
+  window.__checks.collectionTitle = panel.querySelector('.pl-pn-title').textContent;
+  window.__checks.collectionRows = panel.querySelectorAll('.pl-pn-row-item').length;
+  window.__checks.collectionFooter = ['Copy all', 'Export .md', 'Clear', 'AI Polish', 'Make image']
+    .every((t) => deepAll(panel, 'button').some((b) => b.textContent.trim() === t));
+  window.__checks.panelHeight = Math.round(panel.getBoundingClientRect().height);
+  window.__checks.panelTall = panel.getBoundingClientRect().height >= innerHeight * 0.85;
+  window.__checks.panelTop12 = Math.round(panel.getBoundingClientRect().top) === 12;
+  window.__checks.noForbiddenText = !/篮子|收集篮|译篮|PostBasket/.test(document.body.innerText);
+  /* --- v0.5.1: shadow isolation + fixed sizes (run under ?hostile=1 too) --- */
+  const pill = deep(post, '.pl-pill');
+  const pillCs = getComputedStyle(pill);
+  window.__checks.pillFontSize = pillCs.fontSize;
+  window.__checks.pillHeight = Math.round(pill.getBoundingClientRect().height);
+  window.__checks.pillBg = pillCs.backgroundColor;
+  window.__checks.barFitContent = deep(post, '.pl-bar').getBoundingClientRect().width <
+    post.getBoundingClientRect().width * 0.8;
+  window.__checks.shadowIsolated = !!document.getElementById('pl-overlay-host')?.shadowRoot &&
+    deep(post, '.pl-bar').getRootNode() !== document &&
+    panel.getRootNode() !== document;
+  window.__checks.noModebar = !deep(document, '.pl-modebar');
+  panel.querySelector('[data-nav="translate"]').click();
+  await wait(200);
+  const homeMode = panel.querySelector('.pl-translate-mode');
+  window.__checks.homeModeVisible = !!homeMode && homeMode.getClientRects().length > 0 &&
+    ['Original', 'Bilingual', 'Translation'].every((x) => homeMode.textContent.includes(x));
+  window.__checks.noTranslateControlsInCollection = (() => {
+    panel.querySelector('[data-nav="collection"]').click();
+    const hidden = panel.querySelector('.pl-translate-mode').getClientRects().length === 0 &&
+      panel.querySelector('[data-act="translate-page"]').getClientRects().length === 0;
+    panel.querySelector('[data-nav="translate"]').click();
+    return hidden;
+  })();
+  await wait(150);
+  window.__checks.panelWidth = Math.round(panel.getBoundingClientRect().width);
+  window.__checks.panelInsideViewport = panel.getBoundingClientRect().right <= innerWidth &&
+    panel.getBoundingClientRect().bottom <= innerHeight + 1;
+  // Home mode switch: Translation hides original, Bilingual restores.
+  homeMode.querySelector('[data-mode="trans"]').click();
+  await wait(120);
+  window.__checks.modeTransHidesOriginal =
+    post.querySelector('[slot="title"] h1').style.display === 'none';
+  homeMode.querySelector('[data-mode="both"]').click();
+  await wait(120);
+  window.__checks.modeBothRestores =
+    post.querySelector('[slot="title"] h1').style.display !== 'none' &&
+    homeMode.querySelector('[data-mode="both"]').classList.contains('pl-on');
+  if (shot === 'settings') {
+    panel.querySelector('[data-nav="settings"]').click();
+    await wait(600);
+    window.__checks.settingsView = panel.querySelector('[data-view="settings"]').classList.contains('pl-on');
+    const sel = panel.querySelector('.pl-set-target');
+    window.__checks.selectHeight = Math.round(sel.getBoundingClientRect().height);
+    window.__checks.selectFontSize = getComputedStyle(sel).fontSize;
+    window.__checks.homeModeInSettings =
+      panel.querySelector('.pl-translate-mode').getClientRects().length > 0;
+    window.__checks.translatePageBtn = panel
+      .querySelector('[data-act="translate-page"]').getClientRects().length > 0;
+    window.__done = true; document.title = 'FIXTURE-DONE ' + JSON.stringify(window.__checks); return;
+  }
+  if (shot === 'collection') {
+    panel.querySelector('[data-nav="collection"]').click();
+    await wait(200);
+    window.__done = true; document.title = 'FIXTURE-DONE ' + JSON.stringify(window.__checks); return;
+  }
+  panel.querySelector('[data-nav="collection"]').click();
+  await wait(200);
+  // Copy all + export.
+  clickByText(panel, 'Copy all');
+  await wait(150);
+  window.__checks.copyAll = window.__clipboard.at(-1)?.includes('Source:') &&
+    window.__clipboard.at(-1).includes('u/player_one');
+  clickByText(panel, 'Export .md');
+  await wait(150);
+  window.__checks.exported = window.__downloads.includes('postlingo-export.md');
+  // Row click locates + highlights original.
+  panel.querySelectorAll('.pl-pn-row-item')[1].click();
+  await wait(150);
+  window.__checks.rowHighlight = comments[0].dataset.plHighlight === '1';
+  // Polish secondary view with back.
+  clickByText(panel, 'AI Polish');
+  await wait(150);
+  window.__checks.polishView = panel.querySelector('[data-view="polish"]').classList.contains('pl-on') &&
+    panel.querySelector('[data-act="back"]').style.visibility === 'visible' &&
+    panel.querySelector('.pl-pn-title').textContent === 'AI Polish';
+  clickByText(panel, 'Polish collected translations');
+  await wait(900);
+  window.__checks.polishedResult = panel.querySelector('.pl-pn-polished').value.includes('做减法');
+  clickByText(panel, 'Copy polished draft');
+  await wait(150);
+  window.__checks.copyPolished = window.__clipboard.at(-1)?.includes('做减法');
+  panel.querySelector('[data-act="back"]').click();
+  await wait(150);
+  window.__checks.backToCollection = panel.querySelector('[data-view="collection"]').classList.contains('pl-on');
+  // Image secondary view with back.
+  clickByText(panel, 'Make image');
+  await wait(150);
+  window.__checks.imageView = panel.querySelector('[data-view="image"]').classList.contains('pl-on');
+  window.__checks.editCollapsed = !panel.querySelector('details.pl-pn-edit').open;
+  clickByText(panel, 'AI pick & make image');
+  await wait(700);
+  const canvas = deep(panel, '#pl-preview');
+  window.__checks.canvasSize = canvas.width + 'x' + canvas.height;
+  window.__checks.downloadEnabled = !panel.querySelector('[data-act="download"]').disabled;
+  panel.querySelector('[data-act="back"]').click();
+  await wait(150);
+  // Selection toolbar.
+  await wait(2500); // let locate smooth-scroll settle (scroll dismisses selection UI)
+  const p = comments[0].querySelector('.md p');
+  const range = document.createRange();
+  range.setStart(p.firstChild, 25);
+  range.setEnd(p.firstChild, 37);
+  const sel = getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+  document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+  await wait(250);
+  const selBar = deep(document, '.pl-selbar');
+  window.__checks.selectionBar = !!selBar &&
+    [...selBar.querySelectorAll('button')].map((b) => b.textContent.trim()).join('/') === 'Copy/Translate/Collect';
+  if (shot === 'selection') { window.__done = true; document.title = 'FIXTURE-DONE ' + JSON.stringify(window.__checks); return; }
+  clickByText(selBar, 'Translate');
+  await waitFor(() => deep(document, '.pl-selpop')?.textContent.includes('感觉更快了'), 6000);
+  const pop = deep(document, '.pl-selpop');
+  window.__checks.selectionTranslated = !!pop && pop.textContent.includes('感觉更快了') &&
+    pop.textContent.includes('Translation · built-in');
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await wait(100);
+  window.__checks.popText = pop?.textContent;
+  window.__checks.selectionDismissed = !deep(document, '.pl-selpop');
+  // Collect via selection toolbar.
+  for (let attempt = 0; attempt < 14 && !deep(document, '.pl-selbar'); attempt++) {
+    await wait(500);
+    sel.removeAllRanges(); sel.addRange(range);
+    document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+    await wait(120);
+  }
+  clickByText(deep(document, '.pl-selbar'), 'Collect');
+  await wait(200);
+  window.__checks.selectionCollected = (chrome.storage.local._data.collection || []).length === 4 &&
+    panel.querySelectorAll('.pl-pn-row-item').length === 4;
+  // Clear (confirm stubbed true), then re-collect post for drag tests.
+  clickByText(panel, 'Clear');
+  await wait(200);
+  window.__checks.cleared = (chrome.storage.local._data.collection || []).length === 0 &&
+    panel.querySelectorAll('.pl-pn-row-item').length === 0;
+  clickByText(post, '+ Collect');
+  await wait(200);
+
+  /* --- Panel interactions: drag, resize, tuck, collapse, icon snap --- */
+  const pe = (type, x, y) => new PointerEvent(type, { clientX: x, clientY: y, bubbles: true, pointerId: 1 });
+  const drag = async (el, x1, y1, x2, y2) => {
+    el.dispatchEvent(pe('pointerdown', x1, y1));
+    window.dispatchEvent(pe('pointermove', (x1 + x2) / 2, (y1 + y2) / 2));
+    window.dispatchEvent(pe('pointermove', x2, y2));
+    window.dispatchEvent(pe('pointerup', x2, y2));
+    await wait(260);
+  };
+  const head = panel.querySelector('.pl-pn-head');
+  const w0 = panel.getBoundingClientRect().width;
+  const rh = panel.querySelector('.pl-resize-r').getBoundingClientRect();
+  await drag(panel.querySelector('.pl-resize-r'), rh.left + 6, rh.top + 100, rh.left + 46, rh.top + 100);
+  window.__checks.resizeWidth = Math.round(panel.getBoundingClientRect().width) === Math.round(w0) + 40;
+  let r = panel.getBoundingClientRect();
+  await drag(head, r.left + 60, r.top + 14, 420, 200);
+  r = panel.getBoundingClientRect();
+  window.__checks.dragMovesPanel = Math.abs(r.left - 360) < 30 && !panel.classList.contains('pl-edge-hidden');
+  window.__checks.dragDebug = [Math.round(r.left), Math.round(r.top), Math.round(r.width),
+    Math.round(r.height), panel.style.display, panel.className].join('/');
+  await drag(head, r.left + 60, r.top + 14, innerWidth - 10, 220);
+  await wait(500); // edge-tab slide transition settles
+  r = panel.getBoundingClientRect();
+  const tuckTab = deep(document, '#pl-panel-tab');
+  const ttr = tuckTab.getBoundingClientRect();
+  window.__checks.tuckedToEdge = panel.style.display === 'none' &&
+    tuckTab.style.display !== 'none' && Math.round(ttr.width) === 56 &&
+    Math.round(ttr.height) === 56 && Math.round(innerWidth - ttr.right) === 12;
+  window.__checks.tuckPersisted = chrome.storage.local._data.panelState?.mode === 'icon';
+  window.__checks.tuckDebug = [panel.style.display, tuckTab.style.display,
+    Math.round(ttr.left), Math.round(ttr.right), Math.round(ttr.width)].join('/');
+  await longPress(tuckTab);
+  await wait(420);
+  r = panel.getBoundingClientRect();
+  window.__checks.stripClickRestores = panel.style.display !== 'none' && r.width > 300 &&
+    panel.querySelector('[data-view="translate"]').classList.contains('pl-on');
+  panel.querySelector('[data-act="collapse"]').click();
+  await wait(320);
+  const icon = deep(document, '#pl-panel-tab');
+  window.__checks.collapsedToTab = panel.style.display === 'none' && icon.style.display !== 'none';
+  window.__checks.iconMark = !!icon.querySelector('.pl-tab-mark svg');
+  let ir = icon.getBoundingClientRect();
+  await drag(icon, ir.left + 17, ir.top + 40, 90, 320);
+  ir = icon.getBoundingClientRect();
+  window.__checks.iconSnapsLeft = Math.round(ir.left) === 12 && icon.dataset.edge === 'left' &&
+    panel.style.display === 'none';
+  window.__checks.iconPersisted = chrome.storage.local._data.panelState?.iconEdge === 'left';
+  if (shot === 'edge') { window.__done = true; document.title = 'FIXTURE-DONE ' + JSON.stringify(window.__checks); return; }
+  icon.click();
+  await wait(250);
+  window.__checks.iconClickOpensMenu = !!deep(document, '.pl-langmenu') &&
+    panel.style.display === 'none';
+  icon.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+  await wait(380);
+  window.__checks.rightClickOpensPanel = panel.style.display !== 'none' &&
+    panel.querySelector('[data-view="translate"]').classList.contains('pl-on') &&
+    !deep(document, '.pl-langmenu');
+  head.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+  await wait(320);
+  window.__checks.dblclickCollapses = panel.style.display === 'none' && icon.style.display !== 'none';
+  await longPress(icon);
+  await wait(380);
+  window.__checks.reexpanded = panel.style.display !== 'none';
+  window.__checks.noForbiddenTextFinal = !/篮子|收集篮|译篮|PostBasket/.test(document.body.innerText);
+
+  /* --- v0.5.0: auto-detect, Translate page, panel Settings, download card --- */
+  const panelNow = () => deep(document, '#pl-panel');
+  const addComment = (author, text, id) => {
+    const c = document.createElement('shreddit-comment');
+    c.setAttribute('author', author); c.setAttribute('score', '5'); c.setAttribute('depth', '0');
+    c.setAttribute('permalink', '/r/gamedev/comments/abc123/rebuilt/' + id + '/');
+    c.innerHTML = '<div class="meta">u/' + author + '</div>' +
+      '<div slot="comment"><div class="md" id="t1_' + id + '-comment-rtjson-content"><p>' +
+      text + '</p></div></div><div class="actions">Reply</div>';
+    document.querySelector('.wrap').appendChild(c);
+    return c;
+  };
+  // Dynamically inserted comments get buttons automatically (observer).
+  const dyn1 = addComment('late_one', 'Late replies should just appear with buttons.', 'd1');
+  const dyn2 = addComment('late_two', 'And one click should translate the whole page.', 'd2');
+  await waitFor(() => deep(dyn1, '.pl-bar') && deep(dyn2, '.pl-bar'), 3000);
+  window.__checks.dynamicButtons = !!deep(dyn1, '.pl-bar') && !!deep(dyn2, '.pl-bar');
+  window.__checks.dynamicNotAutoTranslated = !deep(dyn1, '.pl-tr');
+  window.__checks.summaryUpdated = panelNow().querySelector('.pl-pn-summary').textContent.includes('comments');
+  window.__checks.summaryCounts = panelNow().querySelector('.pl-pn-summary').textContent;
+  // One-click Translate page with progress.
+  clickByText(panelNow(), 'Translate page');
+  await waitFor(() => deep(dyn1, '.pl-tr') && deep(dyn2, '.pl-tr'), 6000);
+  await waitFor(() => deepAll(panelNow(), 'button')
+    .some((b) => b.textContent.trim() === 'Translate page'), 6000);
+  window.__checks.translatePageDone = !!deep(dyn1, '.pl-tr') && !!deep(dyn2, '.pl-tr');
+  window.__checks.translatePageBtnReset = deepAll(panelNow(), 'button')
+    .some((b) => b.textContent.trim() === 'Translate page');
+  // Panel Settings view: gear nav, live-apply target/engine.
+  panelNow().querySelector('[data-nav="settings"]').click();
+  await wait(400);
+  window.__checks.settingsView = panelNow().querySelector('[data-view="settings"]').classList.contains('pl-on') &&
+    panelNow().querySelector('.pl-pn-title').textContent === 'Settings';
+  window.__checks.packStatusText = panelNow().querySelector('.pl-set-pack').textContent;
+  window.__packStatus = 'downloadable';
+  const targetSel = panelNow().querySelector('.pl-set-target');
+  targetSel.value = 'ja';
+  targetSel.dispatchEvent(new Event('change', { bubbles: true }));
+  await wait(250);
+  window.__checks.settingsTargetLive = chrome.storage.local._data.settings.targetCode === 'ja';
+  // Download card flow: pack downloadable -> card, not a raw error.
+  const dyn3 = addComment('needs_pack', 'This one needs the language pack first.', 'd3');
+  await waitFor(() => deep(dyn3, '.pl-bar'), 3000);
+  clickByText(dyn3, 'Translate');
+  await waitFor(() => deep(dyn3, '.pl-dlcard'), 3000);
+  window.__checks.downloadCard = !!deep(dyn3, '.pl-dlcard') &&
+    deep(dyn3, '.pl-dlcard').textContent.includes('Download & translate') &&
+    !dyn3.textContent.includes('user gesture');
+  if (shot === 'download') {
+    // Stage the card comment at the top so the headless screenshot
+    // (which resets scroll) frames it.
+    document.querySelector('.wrap').prepend(dyn3);
+    window.scrollTo(0, 0);
+    await wait(400);
+    window.__done = true; document.title = 'FIXTURE-DONE ' + JSON.stringify(window.__checks); return;
+  }
+  clickByText(dyn3, 'Download & translate');
+  await waitFor(() => deep(dyn3, 'iframe.pl-dl-frame'), 3000);
+  const dlFrame = deep(dyn3, 'iframe.pl-dl-frame');
+  window.__checks.downloadIframeEmbedded = !!dlFrame &&
+    dlFrame.src.includes('download.html') && dlFrame.src.includes('embed=1') &&
+    dlFrame.src.includes('target=ja');
+  await waitFor(() => dlFrame.dataset.plReady === '1', 5000);
+  window.__checks.downloadIframeReady = dlFrame.dataset.plReady === '1';
+  window.__checks.noOpenPopupYet = !window.__openPopup;
+  // Pack lands -> pending translation retries automatically.
+  window.__packStatus = 'available';
+  window.__msgListener({ type: 'postlingo-pack-downloaded', sourceLanguage: 'en', targetLanguage: 'ja' }, {}, () => {});
+  await waitFor(() => deep(dyn3, '.pl-tr:not(.pl-dlcard)')?.textContent.length > 10, 5000);
+  window.__checks.downloadRetryTranslated = !!deep(dyn3, '.pl-tr') &&
+    !deep(dyn3, '.pl-dlcard');
+  window.__checks.downloadIframeRemoved = !deep(dyn3, 'iframe.pl-dl-frame');
+  // Iframe blocked (CSP): fallback is the anchored popup, never a tab/window.
+  window.__packStatus = 'downloadable';
+  window.__dlBlock = true;
+  // New target pair (ko) so builtinReady cache doesn't skip the card.
+  targetSel.value = 'ko';
+  targetSel.dispatchEvent(new Event('change', { bubbles: true }));
+  await wait(250);
+  const dyn3b = addComment('needs_pack2', 'This download box will be blocked.', 'd3b');
+  await waitFor(() => deep(dyn3b, '.pl-bar'), 3000);
+  clickByText(dyn3b, 'Translate');
+  await waitFor(() => deepAll(dyn3b, 'button')
+    .some((b) => b.textContent.trim() === 'Download & translate'), 5000);
+  window.__checks.dyn3bCardText = deep(dyn3b, '.pl-dlcard')?.textContent.slice(0, 120) ||
+    ('NO-CARD buttons=' + deepAll(dyn3b, 'button').map((b) => b.textContent.trim()).join('|') +
+     ' tr=' + (deep(dyn3b, '.pl-tr')?.textContent.slice(0, 80) || 'none'));
+  clickByText(dyn3b, 'Download & translate');
+  await waitFor(() => deep(dyn3b, 'iframe.pl-dl-frame'), 3000);
+  await waitFor(() => window.__openPopup?.pendingDownload === true, 7000);
+  window.__checks.downloadPopupFallback = window.__openPopup?.type === 'postlingo-open-popup' &&
+    window.__openPopup?.pendingDownload === true &&
+    window.__openPopup?.targetLanguage === 'ko' &&
+    !deep(dyn3b, 'iframe.pl-dl-frame');
+  window.__dlBlock = false;
+  window.__packStatus = 'available';
+  window.__msgListener({ type: 'postlingo-pack-downloaded', sourceLanguage: 'en', targetLanguage: 'ko' }, {}, () => {});
+  await waitFor(() => deep(dyn3b, '.pl-tr:not(.pl-dlcard)')?.textContent.length > 10, 5000);
+  window.__checks.fallbackRetryTranslated = !!deep(dyn3b, '.pl-tr') && !deep(dyn3b, '.pl-dlcard');
+  // Restore target zh, back to Collection via nav icon.
+  targetSel.value = 'zh';
+  targetSel.dispatchEvent(new Event('change', { bubbles: true }));
+  await wait(200);
+  panelNow().querySelector('[data-nav="collection"]').click();
+  await wait(250);
+  window.__checks.navBackToCollection = panelNow().querySelector('[data-view="collection"]').classList.contains('pl-on');
+  // Auto-translate toggle (Translate tab): on -> new content translates.
+  panelNow().querySelector('[data-nav="translate"]').click();
+  await wait(300);
+  const autoToggle = panelNow().querySelector('.pl-set-auto');
+  autoToggle.checked = true;
+  autoToggle.dispatchEvent(new Event('change', { bubbles: true }));
+  await wait(600);
+  const dyn4 = addComment('auto_one', 'Auto translate should catch this new reply.', 'd4');
+  await waitFor(() => deep(dyn4, '.pl-tr'), 6000);
+  window.__checks.autoTranslated = !!deep(dyn4, '.pl-tr');
+  autoToggle.checked = false;
+  autoToggle.dispatchEvent(new Event('change', { bubbles: true }));
+  await wait(300);
+  const dyn5 = addComment('manual_one', 'With auto off this stays untranslated.', 'd5');
+  await waitFor(() => deep(dyn5, '.pl-bar'), 3000);
+  await wait(900);
+  window.__checks.autoOffButtonsOnly = !!deep(dyn5, '.pl-bar') && !dyn5.querySelector('.pl-tr');
+  panelNow().querySelector('[data-nav="collection"]').click();
+  await wait(250);
+  // SPA navigation: route change resets items, rescans, old translations gone.
+  history.pushState({}, '', '/r/other/comments/xyz789/another/');
+  const dyn6 = addComment('spa_one', 'After SPA navigation buttons come back.', 'd6');
+  await waitFor(() => deep(dyn6, '.pl-bar'), 4000);
+  await wait(400);
+  window.__checks.spaReset = !!deep(dyn6, '.pl-bar') &&
+    !deep(post, '.pl-tr');
+  window.__checks.spaSummary = panelNow().querySelector('.pl-pn-summary').textContent;
+
+  // Switch UI language to Chinese live via storage change.
+  const cur = chrome.storage.local._data.settings;
+  await chrome.storage.local.set({ settings: { ...cur, uiLang: 'zh' } });
+  await wait(700);
+  window.__checks.zhBar = deepAll(post, '.pl-pill')
+    .map((b) => b.textContent.trim()).join('/');
+  window.__checks.zhPanelTitle = deep(document, '#pl-panel')?.querySelector('.pl-pn-title')?.textContent;
+  window.__checks.zhHomeMode = deep(document, '.pl-translate-mode')?.textContent.includes('双语');
+  window.__checks.zhNoModebar = !deep(document, '.pl-modebar');
+  if (shot === 'zh') { window.__done = true; document.title = 'FIXTURE-DONE ' + JSON.stringify(window.__checks); return; }
+  /* --- v0.5.2: edge tab never disappears (watchdog) --- */
+  const panelEnd = deep(document, '#pl-panel');
+  if (panelEnd && panelEnd.style.display !== 'none') {
+    panelEnd.querySelector('[data-act="collapse"]').click();
+    await wait(350);
+  }
+  let tabEnd = deep(document, '#pl-panel-tab');
+  window.__checks.tabAfterCollapse = !!tabEnd && tabEnd.style.display !== 'none' &&
+    Math.round(tabEnd.getBoundingClientRect().width) === 56;
+  // Host site removes our overlay host (SPA re-render): auto-restored.
+  document.getElementById('pl-overlay-host').remove();
+  await waitFor(() => document.getElementById('pl-overlay-host') &&
+    deep(document, '#pl-panel-tab')?.isConnected, 3000);
+  tabEnd = deep(document, '#pl-panel-tab');
+  window.__checks.hostRemovedRestored = !!document.getElementById('pl-overlay-host') &&
+    !!tabEnd && tabEnd.style.display !== 'none' &&
+    Math.round(tabEnd.getBoundingClientRect().height) === 56;
+  // Collapse/expand cycle keeps the tab.
+  await longPress(tabEnd);
+  await wait(450);
+  window.__checks.watchdogExpandWorks = deep(document, '#pl-panel')?.style.display !== 'none';
+  deep(document, '#pl-panel').querySelector('[data-act="collapse"]').click();
+  await wait(350);
+  tabEnd = deep(document, '#pl-panel-tab');
+  window.__checks.tabAfterCycle = !!tabEnd && tabEnd.style.display !== 'none';
+  // SPA body replacement: new <body>, tab restored inside it.
+  const newBody = document.createElement('body');
+  newBody.innerHTML = '<div class="wrap"><p>New page after SPA navigation.</p></div>';
+  document.documentElement.replaceChild(newBody, document.body);
+  await waitFor(() => document.getElementById('pl-overlay-host')?.isConnected &&
+    deep(document, '#pl-panel-tab')?.isConnected, 4000);
+  tabEnd = deep(document, '#pl-panel-tab');
+  window.__checks.bodyReplacedRestored = !!tabEnd && tabEnd.style.display !== 'none' &&
+    Math.round(tabEnd.getBoundingClientRect().width) === 56;
+  tabEnd.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+  await wait(450);
+  window.__checks.bodyReplacedExpandWorks = deep(document, '#pl-panel')?.style.display !== 'none';
+  window.__done = true;
+  document.title = 'FIXTURE-DONE ' + JSON.stringify(window.__checks);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PostLingo — Translate &amp; Collect Reddit Posts</title>
+<meta name="description" content="PostLingo is a Chrome extension that translates Reddit posts and replies inline — bilingual, automatic, private. No Reddit API calls; only content already visible on the page.">
+<link rel="icon" href="assets/icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PostLingo — Translate &amp; Collect Reddit Posts">
+<meta property="og:description" content="Read Reddit in your language. Inline bilingual translation, one-click collect, AI polish and template images — without ever calling the Reddit API.">
+<meta property="og:image" content="https://ppgs8903.github.io/postlingo/assets/preview-feed.png">
+<meta property="og:url" content="https://ppgs8903.github.io/postlingo/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{
+  --parchment:#f5f4ed; --ivory:#faf9f5; --sand:#e8e6dc; --cream-border:#f0eee6; --warm-border:#e8e6dc;
+  --ink:#141413; --charcoal:#4d4c48; --olive:#5e5d59; --stone:#87867f; --dark:#141413; --dark-surface:#30302e;
+  --orange:#f97316; --orange-deep:#ea580c; --orange-tint:#fff3e8;
+  --serif:Georgia,"Times New Roman",serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--parchment);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+a{color:var(--orange-deep);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+h1,h2,h3{font-family:var(--serif);font-weight:500;color:var(--ink)}
+.overline{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--orange-deep);font-weight:600;margin-bottom:14px}
+/* nav */
+nav{position:sticky;top:0;z-index:50;background:rgba(245,244,237,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--cream-border)}
+nav .wrap{display:flex;align-items:center;gap:28px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-size:21px;color:var(--ink)}
+.brand img{width:32px;height:32px;border-radius:8px}
+.brand:hover{text-decoration:none}
+nav .links{display:flex;gap:24px;margin-left:auto;font-size:15px}
+nav .links a{color:var(--olive)}
+nav .links a:hover{color:var(--ink);text-decoration:none}
+.btn{display:inline-block;padding:12px 22px;border-radius:12px;font-size:16px;font-weight:500;line-height:1.2;transition:transform .15s,box-shadow .15s}
+.btn:hover{text-decoration:none;transform:translateY(-1px)}
+.btn-orange{background:var(--orange);color:#fff;box-shadow:0 0 0 1px var(--orange)}
+.btn-orange:hover{background:var(--orange-deep)}
+.btn-sand{background:var(--sand);color:var(--charcoal);box-shadow:0 0 0 1px #d1cfc5}
+nav .btn{padding:9px 16px;font-size:15px}
+/* hero */
+.hero{padding:96px 0 72px;text-align:center}
+.hero .badge{display:inline-block;background:var(--orange-tint);color:var(--orange-deep);border:1px solid #fed7aa;border-radius:999px;padding:5px 14px;font-size:13px;font-weight:600;letter-spacing:.02em;margin-bottom:26px}
+.hero h1{font-size:64px;line-height:1.1;max-width:820px;margin:0 auto 22px}
+.hero h1 em{font-style:italic;color:var(--orange-deep)}
+.hero p.lede{font-size:20px;color:var(--olive);max-width:680px;margin:0 auto 36px}
+.hero .cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:18px}
+.hero .note{font-size:14px;color:var(--stone)}
+.hero-shot{margin:56px auto 0;max-width:1020px;border-radius:24px;overflow:hidden;box-shadow:0 0 0 1px var(--warm-border),rgba(60,40,20,.14) 0 24px 64px}
+.hero-shot img{width:100%}
+/* marquee */
+.marquee{border-top:1px solid var(--warm-border);border-bottom:1px solid var(--warm-border);background:var(--ivory);overflow:hidden;padding:18px 0;margin-top:80px}
+.marquee-track{display:flex;gap:0;width:max-content;animation:scroll 36s linear infinite}
+.marquee:hover .marquee-track{animation-play-state:paused}
+.marquee span{font-family:var(--serif);font-size:20px;color:var(--charcoal);padding:0 26px;white-space:nowrap}
+.marquee span b{color:var(--orange);font-weight:500}
+@keyframes scroll{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.marquee-track{animation:none}html{scroll-behavior:auto}}
+/* sections */
+section{padding:96px 0}
+section h2{font-size:52px;line-height:1.2;margin-bottom:18px}
+section .sub{font-size:19px;color:var(--olive);max-width:700px;margin-bottom:48px}
+.center{text-align:center}
+.center .sub{margin-left:auto;margin-right:auto}
+/* carousel */
+.carousel{position:relative;max-width:1020px;margin:0 auto}
+.car-viewport{overflow:hidden;border-radius:24px;box-shadow:0 0 0 1px var(--warm-border),rgba(60,40,20,.12) 0 20px 56px;background:#101418}
+.car-track{display:flex;transition:transform .55s cubic-bezier(.4,0,.2,1)}
+.car-slide{min-width:100%}
+.car-slide figure{margin:0}
+.car-slide img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top}
+.car-slide figcaption{background:var(--ivory);padding:16px 22px;font-size:15px;color:var(--olive);text-align:left}
+.car-slide figcaption b{color:var(--ink);font-family:var(--serif);font-weight:500;font-size:17px}
+.car-btn{position:absolute;top:42%;width:46px;height:46px;border-radius:50%;border:none;background:var(--ivory);color:var(--charcoal);font-size:20px;cursor:pointer;box-shadow:0 0 0 1px #d1cfc5,rgba(0,0,0,.08) 0 6px 18px;z-index:2}
+.car-btn:hover{color:var(--orange-deep)}
+.car-prev{left:-23px}.car-next{right:-23px}
+.car-dots{display:flex;gap:9px;justify-content:center;margin-top:22px}
+.car-dots button{width:9px;height:9px;border-radius:50%;border:none;background:#d1cfc5;cursor:pointer;padding:0}
+.car-dots button.on{background:var(--orange);transform:scale(1.25)}
+/* features */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.card{background:var(--ivory);border:1px solid var(--cream-border);border-radius:16px;padding:30px 28px;box-shadow:rgba(0,0,0,.04) 0 4px 24px}
+.card .glyph{width:44px;height:44px;border-radius:12px;background:var(--orange-tint);color:var(--orange-deep);display:flex;align-items:center;justify-content:center;font-size:21px;margin-bottom:18px}
+.card h3{font-size:23px;line-height:1.25;margin-bottom:10px}
+.card p{font-size:15.5px;color:var(--olive)}
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;counter-reset:step}
+.step{padding:8px 4px}
+.step .num{font-family:var(--serif);font-size:44px;color:var(--orange);line-height:1;margin-bottom:14px}
+.step h3{font-size:24px;margin-bottom:10px}
+.step p{color:var(--olive);font-size:16px}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--sand);padding:2px 7px;border-radius:6px;color:var(--charcoal)}
+/* dark privacy */
+.dark{background:var(--dark);color:#b0aea5}
+.dark h2{color:var(--ivory)}
+.dark .sub{color:#b0aea5}
+.dark .grid .card{background:var(--dark-surface);border-color:#3d3d3a;box-shadow:none}
+.dark .card h3{color:var(--ivory)}
+.dark .card p{color:#b0aea5}
+.dark .card .glyph{background:rgba(249,115,22,.16);color:#fb923c}
+/* faq */
+.faq{max-width:820px;margin:0 auto}
+.faq details{background:var(--ivory);border:1px solid var(--cream-border);border-radius:14px;padding:20px 26px;margin-bottom:14px}
+.faq summary{font-family:var(--serif);font-size:20px;cursor:pointer;color:var(--ink)}
+.faq details p{margin-top:12px;color:var(--olive);font-size:16px}
+/* footer */
+footer{border-top:1px solid var(--warm-border);padding:56px 0 64px;color:var(--stone);font-size:14.5px}
+footer .wrap{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+footer .brand{font-size:18px}
+footer nav{position:static;background:none;border:none;backdrop-filter:none;margin-left:auto}
+footer .links{display:flex;gap:22px}
+footer .links a{color:var(--olive)}
+@media(max-width:900px){
+  .grid,.steps{grid-template-columns:1fr 1fr}
+  .hero h1{font-size:46px} section h2{font-size:38px}
+  nav .links{display:none}
+  .car-prev{left:10px}.car-next{right:10px}
+}
+@media(max-width:600px){
+  .grid,.steps{grid-template-columns:1fr}
+  .hero{padding:64px 0 48px}.hero h1{font-size:37px}
+  section{padding:64px 0} section h2{font-size:32px}
+  .hero p.lede{font-size:18px}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><img src="assets/icon.png" alt="">PostLingo</a>
+    <div class="links">
+      <a href="#screenshots">Screenshots</a>
+      <a href="#features">Features</a>
+      <a href="#install">Install</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <a class="btn btn-orange" href="https://github.com/ppgs8903/postlingo">GitHub</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="badge">Chrome extension · Manifest V3 · v0.5.7</span>
+    <h1>Read Reddit in <em>your</em> language.</h1>
+    <p class="lede">PostLingo translates posts and replies inline — right below the original, automatically as you scroll. Collect what matters, polish it with your own AI, or turn it into a clean template image.</p>
+    <div class="cta">
+      <a class="btn btn-orange" href="#install">Install PostLingo</a>
+      <a class="btn btn-sand" href="#screenshots">See it in action</a>
+    </div>
+    <p class="note">No Reddit API calls · Only content already visible on the page · Your API key never leaves your browser</p>
+    <div class="hero-shot"><img src="assets/preview-feed.png" alt="PostLingo translating a Reddit feed inline, title and body below the original"></div>
+  </div>
+</header>
+
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track" id="marqueeTrack">
+    <span>Inline bilingual translation <b>·</b></span><span>Auto-translate on scroll <b>·</b></span><span>Chrome built-in translator <b>·</b></span><span>Your own AI model <b>·</b></span><span>One-click collect <b>·</b></span><span>Copy as Markdown <b>·</b></span><span>AI polish <b>·</b></span><span>Template images <b>·</b></span><span>English · 中文 · 日本語 <b>·</b></span><span>No ads translated <b>·</b></span><span>Shadow-DOM isolated UI <b>·</b></span><span>Zero Reddit API calls <b>·</b></span>
+  </div>
+</div>
+
+<section id="screenshots">
+  <div class="wrap center">
+    <p class="overline">Screenshots</p>
+    <h2>Quietly there, exactly where you read.</h2>
+    <p class="sub">Title translation sits under the title, body translation under the body — clearly labelled, never covering the original. An orange floating button switches language; long-press opens the panel.</p>
+    <div class="carousel">
+      <div class="car-viewport">
+        <div class="car-track" id="carTrack">
+          <div class="car-slide"><figure><img src="assets/preview-feed.png" alt="Feed translation"><figcaption><b>Home &amp; popular feeds</b> — every visible card translated, title and body, ads skipped.</figcaption></figure></div>
+          <div class="car-slide"><figure><img src="assets/preview-detail.png" alt="Post detail translation"><figcaption><b>Post detail</b> — post and threaded replies, Original / Bilingual / Translation modes.</figcaption></figure></div>
+          <div class="car-slide"><figure><img src="assets/preview-wide.png" alt="Panel with Translate tab"><figcaption><b>The panel</b> — Translate, Collection and Settings tabs in one tall, draggable panel.</figcaption></figure></div>
+          <div class="car-slide"><figure><img src="assets/preview-langmenu.png" alt="Language menu"><figcaption><b>Language switch</b> — tap the orange button, pick a language, the page re-translates.</figcaption></figure></div>
+          <div class="car-slide"><figure><img src="assets/preview-popup.png" alt="Extension popup" style="object-fit:contain;background:var(--parchment)"><figcaption><b>Popup</b> — reading, collection, translation and settings from the toolbar.</figcaption></figure></div>
+        </div>
+      </div>
+      <button class="car-btn car-prev" id="carPrev" aria-label="Previous screenshot">‹</button>
+      <button class="car-btn car-next" id="carNext" aria-label="Next screenshot">›</button>
+      <div class="car-dots" id="carDots"></div>
+    </div>
+  </div>
+</section>
+
+<section id="features" style="padding-top:24px">
+  <div class="wrap">
+    <p class="overline">Features</p>
+    <h2>Everything a reader needs,<br>nothing a scraper would.</h2>
+    <p class="sub">PostLingo works only with what your browser has already rendered. No API calls, no auto-scrolling, no hidden text — just translation where your eyes already are.</p>
+    <div class="grid">
+      <div class="card"><div class="glyph">文</div><h3>Inline bilingual translation</h3><p>Translations appear directly below the original title, body and each reply. Switch between Original, Bilingual and Translation-only at any time.</p></div>
+      <div class="card"><div class="glyph">↻</div><h3>Automatic, as you scroll</h3><p>Auto-translate is on by default. New posts and replies are detected and translated as they load — home, popular, search, profiles, saved lists and wiki pages.</p></div>
+      <div class="card"><div class="glyph">⚙</div><h3>Two engines, your choice</h3><p>Use Chrome's built-in translator for free, or bring your own AI — OpenAI-compatible, DeepSeek, OpenRouter, Ollama or any custom endpoint. Auto mode falls back gracefully.</p></div>
+      <div class="card"><div class="glyph">＋</div><h3>Collect &amp; copy</h3><p>One click collects a post or reply into the panel. Copy everything as clean Markdown with author, subreddit and the original link — attribution always included.</p></div>
+      <div class="card"><div class="glyph">✦</div><h3>AI polish &amp; template images</h3><p>Polish collected text with your own AI, then merge it into a warm-white or dark template image (3:4, 1:1 or long) rendered precisely with Canvas — text stays exact.</p></div>
+      <div class="card"><div class="glyph">◎</div><h3>Thoughtful by default</h3><p>Ads are never translated. Image and video posts translate the title only. Spoiler-blurred text is treated as hidden. Clicking our buttons never navigates the card.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="install" style="padding-top:24px">
+  <div class="wrap">
+    <p class="overline">Install</p>
+    <h2>Running in under a minute.</h2>
+    <p class="sub">PostLingo is distributed as source for developer-mode loading while it matures.</p>
+    <div class="steps">
+      <div class="step"><div class="num">1</div><h3>Get the code</h3><p>Clone <code>github.com/ppgs8903/postlingo</code> or download the repository ZIP and unzip it.</p></div>
+      <div class="step"><div class="num">2</div><h3>Load unpacked</h3><p>Open <code>chrome://extensions/</code>, enable <b>Developer mode</b>, click <b>Load unpacked</b> and select the folder.</p></div>
+      <div class="step"><div class="num">3</div><h3>Open Reddit</h3><p>Visit any post or feed. Translation starts automatically; tap the orange button to switch language, long-press for the panel.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="privacy" class="dark">
+  <div class="wrap">
+    <p class="overline">Privacy &amp; design rules</p>
+    <h2>Built to stay out of trouble.</h2>
+    <p class="sub">These are hard rules in the codebase, not marketing copy.</p>
+    <div class="grid">
+      <div class="card"><div class="glyph">∅</div><h3>No Reddit API</h3><p>PostLingo never calls Reddit APIs, never intercepts requests, never auto-scrolls or expands collapsed comments. It reads only text already rendered and visible in your tab.</p></div>
+      <div class="card"><div class="glyph">🔒</div><h3>Your key stays local</h3><p>If you configure your own AI, the API key is stored only in <code>chrome.storage.local</code> — never synced, never sent anywhere except the endpoint you configured, and only when you act.</p></div>
+      <div class="card"><div class="glyph">◐</div><h3>Isolated UI</h3><p>Every injected element lives in its own Shadow DOM, so Reddit's styles can't break PostLingo and PostLingo's styles can't leak into Reddit. Minimal permissions: storage, offscreen, activeTab.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap center">
+    <p class="overline">FAQ</p>
+    <h2>Questions, answered plainly.</h2>
+    <div class="faq" style="text-align:left">
+      <details><summary>Which languages can I translate into?</summary><p>Any language Chrome's built-in translator or your AI supports. Pick the target in Settings or from the orange button's language menu — nothing is hardcoded. The interface itself ships in English, 中文 and 日本語.</p></details>
+      <details><summary>Why does it ask to download a language pack?</summary><p>Chrome's built-in translator needs a one-time pack per language pair. PostLingo shows an inline “Download &amp; translate” card; one click downloads it and your translation continues automatically. No new tab, no new window.</p></details>
+      <details><summary>Does it work on the home feed and r/popular?</summary><p>Yes — home, r/popular, r/all, subreddit listings, search results, user profiles, saved/upvoted lists, multireddits, post pages, single-comment links and wiki text. Ads and promoted posts are always skipped.</p></details>
+      <details><summary>Can I turn auto-translate off?</summary><p>Yes, in the panel's Translate tab or Settings. Your choice is remembered. You can still translate a whole page or a single item manually at any time.</p></details>
+      <details><summary>Is PostLingo affiliated with Reddit?</summary><p>No. PostLingo is an independent personal tool. It does not modify votes, post on your behalf, or remove ads — it only adds translations and collection tools to your own browser view.</p></details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#"><img src="assets/icon.png" alt="" style="width:26px;height:26px;border-radius:7px">PostLingo</a>
+    <span>Translate &amp; collect Reddit posts — quietly, privately.</span>
+    <nav><div class="links">
+      <a href="https://github.com/ppgs8903/postlingo">GitHub</a>
+      <a href="#features">Features</a>
+      <a href="#install">Install</a>
+      <a href="#privacy">Privacy</a>
+    </div></nav>
+  </div>
+</footer>
+
+<script>
+// marquee: duplicate track for seamless loop
+(function(){var t=document.getElementById('marqueeTrack');t.innerHTML+=t.innerHTML;})();
+// carousel
+(function(){
+  var track=document.getElementById('carTrack'),slides=track.children.length,i=0,timer=null;
+  var dots=document.getElementById('carDots');
+  for(var k=0;k<slides;k++){var d=document.createElement('button');d.setAttribute('aria-label','Screenshot '+(k+1));(function(n){d.onclick=function(){go(n);restart();};})(k);dots.appendChild(d);}
+  function go(n){i=(n+slides)%slides;track.style.transform='translateX(-'+(i*100)+'%)';
+    for(var k=0;k<slides;k++)dots.children[k].className=k===i?'on':'';}
+  function restart(){clearInterval(timer);
+    if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      timer=setInterval(function(){go(i+1);},4500);}
+  document.getElementById('carPrev').onclick=function(){go(i-1);restart();};
+  document.getElementById('carNext').onclick=function(){go(i+1);restart();};
+  var vp=track.parentElement;
+  vp.addEventListener('mouseenter',function(){clearInterval(timer);});
+  vp.addEventListener('mouseleave',restart);
+  var startX=null;
+  vp.addEventListener('touchstart',function(e){startX=e.touches[0].clientX;},{passive:true});
+  vp.addEventListener('touchend',function(e){if(startX===null)return;
+    var dx=e.changedTouches[0].clientX-startX;
+    if(Math.abs(dx)>40)go(i+(dx<0?1:-1));startX=null;restart();},{passive:true});
+  go(0);restart();
+})();
+</script>
+</body>
+</html>

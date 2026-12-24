@@ -1,0 +1,5 @@
+{
+  "appName": { "message": "PostLingo — Translate & Collect Posts" },
+  "appShortName": { "message": "PostLingo" },
+  "appDescription": { "message": "Translate, copy and collect posts and replies already shown on the page (browser built-in translation or your own AI), polish with AI and merge into template images. Never calls the platform API." }
+}

@@ -1,0 +1,5 @@
+{
+  "appName": { "message": "PostLingo — 投稿の翻訳と収集" },
+  "appShortName": { "message": "PostLingo" },
+  "appDescription": { "message": "ページに表示済みの投稿と返信を翻訳・コピー・収集（ブラウザ内蔵翻訳または自分の AI）。AI 推敲とテンプレート画像化も。プラットフォーム API は呼びません。" }
+}

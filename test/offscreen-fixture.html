@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>offscreen fixture</title></head>
+<body><div id="out">running</div>
+<script>
+/* Stub Translator / LanguageDetector globals + chrome.runtime, then load
+   the real offscreen.js and drive its message listener. */
+window.__listener = null;
+window.chrome = {
+  runtime: {
+    onMessage: { addListener: (fn) => { window.__listener = fn; } },
+    sendMessage: () => {},
+  },
+};
+window.LanguageDetector = {
+  availability: async () => 'available',
+  create: async () => ({
+    detect: async () => [{ detectedLanguage: 'en', confidence: 0.99 }],
+    destroy: () => {},
+  }),
+};
+window.Translator = {
+  availability: async ({ sourceLanguage, targetLanguage }) =>
+    (sourceLanguage === 'en' && targetLanguage === 'zh') ? 'available'
+    : (sourceLanguage === 'en' && targetLanguage === 'ja') ? 'downloadable' : 'unavailable',
+  create: async ({ sourceLanguage, targetLanguage, monitor }) => {
+    if (monitor) monitor({ addEventListener: () => {} });
+    return {
+      translate: async (t) => '译:' + t,
+      translateStreaming: async function* (t) { yield '译:'; yield t; },
+      destroy: () => {},
+    };
+  },
+};
+</script>
+<script src="../lib/core.js"></script>
+<script src="../offscreen.js"></script>
+<script>
+(async () => {
+  const call = (msg) => new Promise((resolve) => window.__listener(msg, {}, resolve));
+  const avail = await call({ target: 'postlingo-offscreen', action: 'availability', sourceLang: 'en', targetCode: 'zh' });
+  const tr = await call({ target: 'postlingo-offscreen', action: 'translate',
+    payload: { text: 'hello world', sourceLang: 'auto', targetCode: 'zh' } });
+  const bad = await call({ target: 'postlingo-offscreen', action: 'translate',
+    payload: { text: 'hello', sourceLang: 'en', targetCode: 'xx' } });
+  const dl = await call({ target: 'postlingo-offscreen', action: 'translate',
+    payload: { text: 'hello', sourceLang: 'en', targetCode: 'ja' } });
+  const result = { avail: avail.status, translated: tr.text, detected: tr.sourceLanguage,
+    badCode: bad.code, badOk: bad.ok,
+    downloadCode: dl.code, downloadPair: dl.sourceLanguage + '>' + dl.targetLanguage };
+  document.getElementById('out').textContent = 'OFFSCREEN-DONE ' + JSON.stringify(result);
+  document.title = 'OFFSCREEN-DONE ' + JSON.stringify(result);
+})();
+</script>
+</body></html>

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<title>PostLingo</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<div class="popup">
+  <header class="app-header">
+    <img class="app-logo" src="icons/icon48.png" alt="PostLingo">
+    <div class="app-title">
+      <span class="name">PostLingo</span>
+      <span class="sub" data-i18n="app.subtitle">Only what you're looking at</span>
+    </div>
+    <span class="chip">LOCAL</span>
+    <button class="icon-toggle" id="themeToggle" title="Theme: system (click to switch)">◐</button>
+  </header>
+
+  <div class="tabbar" role="tablist">
+    <button class="tab-btn" data-tab="read" aria-selected="true"><span data-i18n="popup.tabs.reading">Reading</span></button>
+    <button class="tab-btn" data-tab="collection" aria-selected="false"><span data-i18n="popup.tabs.collection">Collection</span><span class="tab-badge" id="collectionBadge" hidden>0</span></button>
+    <button class="tab-btn" data-tab="translate" aria-selected="false"><span data-i18n="popup.tabs.translate">Translate</span></button>
+    <button class="tab-btn" data-tab="settings" aria-selected="false"><span data-i18n="popup.tabs.settings">Settings</span></button>
+  </div>
+
+  <section class="panel" data-panel="read">
+    <div class="card">
+      <h3 data-i18n="reading.pageFeatures">Page features</h3>
+      <div class="feature-row">
+        <div><div class="ft-title" data-i18n="reading.quickButtons">Post/comment quick buttons</div><div class="ft-desc" data-i18n="reading.quickButtonsDesc">Copy · Translate · Collect, next to the original action bar</div></div>
+        <label class="switch"><input type="checkbox" id="showButtons"><span class="slider"></span></label>
+      </div>
+      <div class="feature-row">
+        <div><div class="ft-title" data-i18n="reading.bilingual">Bilingual view</div><div class="ft-desc" data-i18n="reading.bilingualDesc">Translation goes below the original, never replaces it</div></div>
+        <label class="switch"><input type="checkbox" id="bilingual"><span class="slider"></span></label>
+      </div>
+      <div class="feature-row">
+        <div><div class="ft-title" data-i18n="reading.selectionToolbar">Selection toolbar</div><div class="ft-desc" data-i18n="reading.selectionToolbarDesc">Select text to get Copy / Translate / Collect</div></div>
+        <label class="switch"><input type="checkbox" id="showSelection"><span class="slider"></span></label>
+      </div>
+      <div class="feature-row">
+        <div><div class="ft-title" data-i18n="panel.autoTranslate">Auto-translate new content</div><div class="ft-desc" data-i18n="panel.autoTranslateDesc">Translate replies as they load or expand. Off by default; never scrolls or expands anything for you.</div></div>
+        <label class="switch"><input type="checkbox" id="autoTranslate"><span class="slider"></span></label>
+      </div>
+      <div class="field"><span data-i18n="reading.displayMode">Display mode</span>
+        <div class="segmented" id="displayModeSeg">
+          <button data-mode="orig" data-i18n="mode.original">Original</button>
+          <button data-mode="both" data-i18n="mode.bilingual">Bilingual</button>
+          <button data-mode="trans" data-i18n="mode.translation">Translation</button>
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="copyLoaded" data-i18n="reading.copyLoaded">Copy loaded content on this page (Markdown)</button>
+      </div>
+      <p class="note" data-i18n="reading.copyLoadedNote">Only copies posts and replies already loaded and visible on this page. No scrolling to load more, no expanding collapsed comments.</p>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="collection" hidden>
+    <div class="card">
+      <h3 id="collectionTitle">Collection · 0</h3>
+      <div id="collectionList" class="collection-list"></div>
+      <div class="row">
+        <button class="btn primary" id="collectionCopyAll" data-i18n="actions.copyAll">Copy all</button>
+        <button class="btn ghost" id="collectionExport" data-i18n="actions.exportMd">Export .md</button>
+        <button class="btn ghost" id="collectionClear" data-i18n="actions.clear">Clear</button>
+      </div>
+      <p class="note" data-i18n="collectionTab.note">Same collection as the panel on the page, stored in this browser and kept across pages.</p>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="translate" hidden>
+    <div class="card">
+      <h3 data-i18n="translateTab.engine">Translation engine</h3>
+      <div class="presets" id="enginePresets"></div>
+      <p class="note" id="engineNote"></p>
+      <div class="status" id="builtinStatus" aria-live="polite"></div>
+      <div class="row">
+        <button class="btn primary" id="downloadPack" data-i18n="settings.packDownload" hidden>Download language pack</button>
+      </div>
+      <button class="linklike" id="checkBuiltin" data-i18n="translateTab.checkBuiltin">Check built-in translation availability</button>
+    </div>
+    <div class="card">
+      <h3 data-i18n="translateTab.language">Language</h3>
+      <label class="field"><span data-i18n="translateTab.sourceLanguage">Source language</span><select id="sourceLang"></select></label>
+      <label class="field"><span data-i18n="translateTab.targetLanguage">Translate into</span><select id="targetLang"></select></label>
+      <label class="field"><span data-i18n="translateTab.customTarget">Custom target language (optional)</span>
+        <input id="targetCustom" type="text" spellcheck="false" data-i18n-placeholder="translateTab.customTargetPlaceholder" placeholder="Language code like vi, or a name like Vietnamese (AI only)">
+      </label>
+      <p class="note" data-i18n="translateTab.languageNote">Translation only happens when you click, and only on content already shown on the page.</p>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="settings" hidden>
+    <div class="card">
+      <h3 data-i18n="settings.uiLanguage">Interface language</h3>
+      <label class="field"><span data-i18n="settings.uiLanguage">Interface language</span>
+        <select id="uiLang">
+          <option value="en">English</option>
+          <option value="zh">中文</option>
+          <option value="ja">日本語</option>
+        </select>
+      </label>
+    </div>
+    <div class="card">
+      <h3 data-i18n="settings.aiService">Your AI service</h3>
+      <div class="presets" id="presets"></div>
+      <label class="field"><span>Base URL</span><input id="baseUrl" type="text" spellcheck="false" placeholder="https://api.example.com/v1"></label>
+      <label class="field"><span data-i18n="settings.model">Model</span><input id="model" type="text" spellcheck="false" data-i18n-placeholder="settings.modelPlaceholder" placeholder="Model name"></label>
+      <label class="field"><span>API Key</span><input id="apiKey" type="password" spellcheck="false" autocomplete="off" data-i18n-placeholder="settings.apiKeyPlaceholder" placeholder="Stored only in this browser"></label>
+      <div class="row">
+        <button class="btn ghost" id="testBtn" data-i18n="settings.testConnection">Test connection</button>
+        <button class="btn primary" id="saveBtn" data-i18n="actions.save">Save</button>
+      </div>
+      <div class="status" id="aiStatus" aria-live="polite"></div>
+      <button class="linklike" id="clearKey" data-i18n="settings.clearKey">Clear saved API key</button>
+      <p class="note" data-i18n="settings.aiNote">The key is stored only in this browser (storage.local, never synced).</p>
+    </div>
+    <div class="card">
+      <h3 data-i18n="settings.polishStyle">AI polish style</h3>
+      <div class="presets" id="polishPresets"></div>
+      <label class="field"><span data-i18n="settings.polishPrompt">Polish prompt</span><textarea id="polishPrompt" rows="4" spellcheck="false"></textarea></label>
+      <div class="row"><button class="btn primary" id="savePolish" data-i18n="actions.save">Save</button></div>
+      <div class="status" id="polishStatus" aria-live="polite"></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="settings.templateTheme">Image template / theme</h3>
+      <label class="field"><span data-i18n="settings.style">Style</span>
+        <select id="templateStyle">
+          <option value="warm" data-i18n="image.warm">Warm template</option>
+          <option value="dark" data-i18n="image.dark">Dark template</option>
+        </select>
+      </label>
+      <label class="field"><span data-i18n="settings.size">Size</span>
+        <select id="templateRatio">
+          <option value="3:4" data-i18n="image.ratio34">3:4 portrait</option>
+          <option value="1:1" data-i18n="image.ratio11">1:1 square</option>
+          <option value="long" data-i18n="image.ratioLong">Long image</option>
+        </select>
+      </label>
+      <label class="field"><span data-i18n="settings.theme">Theme</span>
+        <select id="themeSel">
+          <option value="auto" data-i18n="settings.themeAuto">System</option>
+          <option value="light" data-i18n="settings.themeLight">Light</option>
+          <option value="dark" data-i18n="settings.themeDark">Dark</option>
+        </select>
+      </label>
+      <p class="note" data-i18n="settings.disclaimer">Source attribution is always kept in images. Unofficial tool, not affiliated with Reddit.</p>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast" aria-live="polite"></div>
+<script src="lib/core.js"></script>
+<script src="lib/vendor/i18next.min.js"></script>
+<script src="lib/i18n.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

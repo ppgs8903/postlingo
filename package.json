@@ -1,0 +1,16 @@
+{
+  "name": "postlingo",
+  "version": "0.5.7",
+  "private": true,
+  "description": "PostLingo — Translate & Collect Posts (Chrome extension, Manifest V3)",
+  "scripts": {
+    "test": "node test/core.test.mjs && node scripts/i18n-check.mjs",
+    "i18n:extract": "i18next-cli extract",
+    "i18n:status": "i18next-cli status"
+  },
+  "devDependencies": {
+    "i18next": "^25.0.0",
+    "i18next-cli": "^1.0.0"
+  },
+  "type": "module"
+}

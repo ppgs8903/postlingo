@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#f3f4f6"/>
+    </linearGradient>
+  </defs>
+
+  <!-- white rounded tile -->
+  <rect x="6" y="6" width="500" height="500" rx="112" fill="url(#tile)" stroke="rgba(0,0,0,0.22)" stroke-width="6"/>
+
+  <!-- back post card (neutral dark), offset up-right -->
+  <rect x="158" y="72" width="272" height="368" rx="38" fill="#1c1917"/>
+
+  <!-- front post card (white) -->
+  <rect x="82" y="112" width="272" height="368" rx="38" fill="#ffffff"
+        stroke="rgba(0,0,0,0.20)" stroke-width="5"/>
+
+  <!-- bookmark ribbon tucked on the front card's top-right -->
+  <path d="M282 112 h52 v104 l-26 -22 l-26 22 z" fill="#f97316"/>
+
+  <!-- post text lines -->
+  <rect x="120" y="172" width="128" height="28" rx="14" fill="#1c1917"/>
+  <rect x="120" y="240" width="196" height="21" rx="10.5" fill="#d1d5db"/>
+  <rect x="120" y="284" width="196" height="21" rx="10.5" fill="#d1d5db"/>
+  <rect x="120" y="328" width="128" height="21" rx="10.5" fill="#d1d5db"/>
+
+  <!-- action pill -->
+  <rect x="120" y="392" width="92" height="34" rx="17" fill="#f97316"/>
+  <circle cx="142" cy="409" r="7" fill="#fff7ed"/>
+</svg>

@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Feed fixture</title>
+<style>
+ body{font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;background:#0e1113;color:#e5e7eb;margin:0;padding:24px}
+ .wrap{max-width:760px;margin:0 auto}
+ shreddit-post,article{display:block;background:#161a1d;border:1px solid #2a2f33;border-radius:12px;padding:16px 18px;margin:0 0 14px}
+ .meta{font-size:12px;color:#9aa3ab}
+ a.title{color:#f3f4f6;font-size:18px;font-weight:600;text-decoration:none;line-height:1.4;display:block;margin:8px 0}
+ .md{font-size:14px;line-height:1.6;color:#c9d1d9}
+ .actions{font-size:12px;color:#9aa3ab;margin-top:10px}
+</style></head><body>
+<div class="wrap" id="feed"></div>
+<script>
+const mode = new URLSearchParams(location.search).get('mode') || 'feed';
+const paths={search:'/search/?q=games',profile:'/user/dev/',wiki:'/r/gamedev/wiki/index',
+ settings:'/settings/',media:'/r/popular/',feed:'/',genericfeed:'/r/all/',dup:'/r/gamedev/comments/solo/post/',linkwrap:'/r/popular/',shot:'/r/popular/',autooff:'/r/popular/'};
+history.replaceState(null,'',paths[mode]||'/');
+const card = (n, generic) => generic
+ ? `<article><div class="meta">r/gamedev · u/dev${n}</div>
+    <a class="title" href="/r/gamedev/comments/g${n}/post_${n}/">Generic card title number ${n} about making games</a>
+    <div class="md"><p>Snippet text for generic card ${n} that is visible.</p></div>
+    <div class="actions">↑ 100 · 💬 12 · Share</div></article>`
+ : `<shreddit-post post-title="Feed post title number ${n} about tiny games"
+     author="dev${n}" subreddit-name="gamedev" permalink="/r/gamedev/comments/f${n}/post_${n}/" score="${100+n}">
+    <div class="meta">r/gamedev · u/dev${n} · 3 hr. ago</div>
+    <a slot="title" class="title" href="/r/gamedev/comments/f${n}/post_${n}/">Feed post title number ${n} about tiny games</a>
+    ${n % 2 ? `<div slot="text-body">${n===1?'<div class="md" id="t3_f1-post-rtjson-content" style="display:none"><p>hidden decoy</p></div><div class="md"><p>Hi</p></div>':''}<div class="md"><p>Visible snippet for feed post ${n} with enough English text to translate.</p></div></div>` : ''}
+    <div class="actions">↑ ${100+n} · 💬 ${10+n} · Share</div></shreddit-post>`;
+if (mode === 'feed') document.getElementById('feed').innerHTML = [1,2,3,4].map(n=>card(n)).join('');
+else if (mode === 'genericfeed') document.getElementById('feed').innerHTML = [1,2,3].map(n=>card(n,true)).join('');
+else if (mode === 'media') document.getElementById('feed').innerHTML = `
+ <shreddit-post post-title="My cat in a tiny hat" author="a" subreddit-name="aww" permalink="/r/aww/comments/m1/cat/" post-type="image">
+   <div class="meta">r/aww · u/a</div><a slot="title" class="title" href="/r/aww/comments/m1/cat/">My cat in a tiny hat</a>
+   <div slot="post-media"><img alt="cat" width="300" height="120" style="background:#334155"></div>
+   <div class="actions">↑ 9 · 💬 1</div></shreddit-post>
+ <shreddit-post post-title="Watch this impossible jump" author="b" subreddit-name="gaming" permalink="/r/gaming/comments/m2/jump/" post-type="video">
+   <div class="meta">r/gaming · u/b</div><a slot="title" class="title" href="/r/gaming/comments/m2/jump/">Watch this impossible jump</a>
+   <div slot="post-media"><video width="300" height="120" style="background:#1e293b"></video></div>
+   <div class="actions">↑ 8 · 💬 2</div></shreddit-post>
+ <shreddit-post post-title="Interesting article about game design" author="c" subreddit-name="gamedev" permalink="/r/gamedev/comments/m3/article/" post-type="link">
+   <div class="meta">r/gamedev · u/c</div><a slot="title" class="title" href="/r/gamedev/comments/m3/article/">Interesting article about game design</a>
+   <div class="actions">↑ 7 · 💬 3</div></shreddit-post>
+ <shreddit-post post-title="这是一篇中文帖子标题不需要翻译" author="d" subreddit-name="gamedev" permalink="/r/gamedev/comments/m4/zh/" post-type="text">
+   <div class="meta">r/gamedev · u/d</div><a slot="title" class="title" href="/r/gamedev/comments/m4/zh/">这是一篇中文帖子标题不需要翻译</a>
+   <div class="actions">↑ 6 · 💬 4</div></shreddit-post>
+ <shreddit-ad-post post-title="Buy stuff now" permalink="/r/aww/comments/ad1/buy/">
+   <div class="meta">Promoted</div><a slot="title" class="title" href="/r/aww/comments/ad1/buy/">Buy stuff now</a>
+   <img alt="ad" width="300" height="80" style="background:#7f1d1d"></shreddit-ad-post>
+ <article><div class="meta"><span>Promoted</span></div>
+   <a class="title" href="/r/aww/comments/ad2/buy/">Generic promoted card</a></article>
+ <shreddit-post post-title="Spoiler ending discussion" author="e" subreddit-name="gaming" permalink="/r/gaming/comments/m5/spoiler/" post-type="text">
+   <div class="meta">r/gaming · u/e</div><a slot="title" class="title" href="/r/gaming/comments/m5/spoiler/">Spoiler ending discussion</a>
+   <div slot="text-body"><div class="md blurred" style="filter:blur(6px)"><p>SECRET SPOILER TEXT MUST NOT BE EXTRACTED.</p></div></div>
+   <div class="actions">↑ 5 · 💬 5</div></shreddit-post>`;
+else if (mode === 'search' || mode === 'profile') document.getElementById('feed').innerHTML =
+ [1,2].map(n=>card(n,true)).join('') +
+ `<div class="comment" style="background:#161a1d;border:1px solid #2a2f33;border-radius:12px;padding:16px 18px;margin-bottom:14px">
+    <div class="meta"><a href="/user/player_one/">u/player_one</a> · on a post</div>
+    <div class="md"><p>A visible comment result that should translate on this page.</p></div></div>
+  <div class="comment" style="background:#161a1d;border:1px solid #2a2f33;border-radius:12px;padding:16px 18px">
+    <div class="meta"><a href="/user/indie_dev/">u/indie_dev</a></div>
+    <div class="md"><p>Second visible comment result for the mixed list.</p></div></div>`;
+else if (mode === 'wiki') document.getElementById('feed').innerHTML =
+ `<main><h1>Community wiki</h1>
+  <div class="md"><p>Welcome to the community wiki. This first paragraph explains the rules and how new members should introduce themselves here.</p></div>
+  <div class="md"><p>The second paragraph covers weekly events, posting guidelines, and where to ask questions when something is unclear.</p></div></main>`;
+else if (mode === 'settings') document.getElementById('feed').innerHTML =
+ `<main><h1>Settings</h1><form><label>Email <input value="x@example.com"></label>
+  <div class="md"><p>Private settings text that must never get a translation bar here.</p></div></form></main>
+  <shreddit-post post-title="Should not appear" permalink="/r/x/comments/s1/y/">
+   <a slot="title" class="title" href="/r/x/comments/s1/y/">Should not appear</a></shreddit-post>`;
+else if (mode === 'dup') document.getElementById('feed').innerHTML =
+ `<shreddit-post post-title="Solo post with no comments loaded yet" author="dev" subreddit-name="gamedev"
+   permalink="/r/gamedev/comments/solo/post/" score="42">
+   <div class="meta">r/gamedev · u/dev</div>
+   <div slot="title"><h1 style="font-size:19px">Solo post with no comments loaded yet</h1></div>
+   <div slot="text-body"><div class="md" id="t3_solo-post-rtjson-content">
+     <p>Body text that generic discovery used to find again as a fake comment.</p></div></div>
+   <div class="actions">↑ 42 · 💬 0 · Share</div></shreddit-post>`;
+else if (mode === 'linkwrap' || mode === 'autooff') document.getElementById('feed').innerHTML =
+ `<a id="cardlink" href="/r/gamedev/comments/w1/wrapped_post/" style="display:block;text-decoration:none">
+   <shreddit-post post-title="Wrapped card title about shipping a game" author="wrap" subreddit-name="gamedev"
+     permalink="/r/gamedev/comments/w1/wrapped_post/" score="55">
+     <div class="meta">r/gamedev · u/wrap · 1 hr. ago</div>
+     <div slot="title" class="title">Wrapped card title about shipping a game</div>
+     <div slot="text-body"><div class="md"><p>Wrapped card body text that should translate without navigating anywhere.</p></div></div>
+     <div class="actions">↑ 55 · 💬 3 · Share</div></shreddit-post></a>`;
+else if (mode === 'shot') document.getElementById('feed').innerHTML =
+ `<shreddit-post post-title="Any 'gotchas' in having a dev account and publishing to the App store for personal use only apps?"
+    author="indie" subreddit-name="iOSProgramming" permalink="/r/iOSProgramming/comments/s1/gotchas/" score="8">
+    <div class="meta">r/iOSProgramming · u/indie · 2 hr. ago</div>
+    <a slot="title" class="title" href="/r/iOSProgramming/comments/s1/gotchas/">Any 'gotchas' in having a dev account and publishing to the App store for personal use only apps?</a>
+    <div slot="text-body"><div class="md"><p>I make software for a living - but not on the apple side of things. I've always had a long list of little apps i've wanted to make, and with AI obviously I can now make these easily. I've got a few apps i've made and deploy to my phone, but I'd like to not have to refresh them each week (I know with a dev account its yearly), and would be nice for a couple of family members to be able to use some of the apps too. Is my best route a dev account and publishing to the App store - I was thinking unlisted? Unless theres a downside to that?</p></div></div>
+    <div class="actions">↑ 8 · 💬 28 · Share</div></shreddit-post>`;
+window.__log=[]; window.__clipboard=[]; window.__cardClicked=false;
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#cardlink')&&!e.target.closest('.pl-host'))window.__cardClicked=true;});
+Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>window.__clipboard.push(t)}});
+let n=0;
+window.chrome={
+ storage:{local:{_data:{...((mode==='linkwrap'||mode==='autooff')?{autoDefaultMigrated:true}:{}),settings:{displayMode:'both',showButtons:true,engine:'auto',sourceLang:'auto',targetCode:'zh',uiLang:'zh',theme:'dark',...((mode==='linkwrap'||mode==='autooff')?{autoTranslate:false}:{})}},
+  get:async function(keys){const o={};for(const k of [].concat(keys||[]))if(k in this._data)o[k]=JSON.parse(JSON.stringify(this._data[k]));return o;},
+  set:async function(o){Object.assign(this._data,JSON.parse(JSON.stringify(o)));},
+  remove:async()=>{}},
+  onChanged:{addListener:()=>{}}},
+ runtime:{getURL:p=>'/'+p,
+  connect:()=>{const L=[];return{onMessage:{addListener:f=>L.push(f)},onDisconnect:{addListener:()=>{}},
+   disconnect:()=>{},postMessage:m=>{if(m.type!=='ai')return;window.__log.push(m.task+':'+JSON.stringify(m.payload));
+    const text=m.task==='translate-post'?(String(m.payload.title).includes('gotchas')?'[[TITLE]]\n有一个开发帐户并发布到 App Store 仅供个人使用的应用程序的“陷阱”吗？\n[[BODY]]\n我以做软件为生，但不在苹果这边。我一直有一长串想做的小应用，现在有了 AI，显然我可以很容易地做出来。我已经做了几个应用并部署到手机上，但我不想每周刷新它们（我知道开发帐户是按年付费的），如果几个家人也能用其中一些应用就更好了。我最好的路线是开一个开发帐户并发布到 App Store 吗——我考虑的是不公开上架？除非这有什么缺点？':'[[TITLE]]\n信息流帖子标题译文 '+(++n)+'\n[[BODY]]\n摘要译文。'):'译文';
+    setTimeout(()=>L.forEach(f=>f({type:'done',id:m.id,text,engineUsed:'builtin'})),20);}};},
+  sendMessage:(m,cb)=>cb&&cb({ok:true,status:'available',sourceLanguage:'en',targetLanguage:'zh'}),
+  onMessage:{addListener:()=>{}}}};
+</script>
+<script src="/lib/core.js"></script>
+<script src="/lib/vendor/i18next.min.js"></script>
+<script src="/lib/i18n.js"></script>
+<script src="/content.js"></script>
+<script>
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const deepAll=(root,sel)=>{const out=[];const walk=x=>{if(!x.querySelectorAll)return;
+ x.querySelectorAll(sel).forEach(e=>out.push(e));
+ x.querySelectorAll('*').forEach(e=>{if(e.shadowRoot)walk(e.shadowRoot);});};walk(root);return out;};
+(async()=>{
+ const c={}; await wait(1600);
+ if(mode==='shot'){c.trBoxes=deepAll(document,'.pl-tr').length;window.__checks=c;window.__done=true;document.title='FIXTURE-DONE '+JSON.stringify(c);return;}
+ if(mode==='linkwrap'||mode==='autooff'){
+   const card=document.querySelector('shreddit-post');
+   c.autoOffNoBoxes=deepAll(card,'.pl-tr').length===0;
+   const pills=deepAll(card,'.pl-pill');
+   c.pills=pills.map(b=>b.textContent.trim());
+   const before=location.pathname;
+   pills[1].click(); await wait(700); // Translate
+   c.translatedBoxes=deepAll(card,'.pl-tr').length; c.boxTexts=deepAll(card,'.pl-tr').map(b=>b.textContent.slice(0,30)); c.hostKinds=[...card.querySelectorAll('.pl-host')].map(h=>h.dataset.plKind);
+   c.noNavAfterTranslate=location.pathname===before;
+   deepAll(card,'.pl-pill')[0].click(); await wait(250); // Copy
+   c.copied=(window.__clipboard[0]||'').includes('Wrapped card');
+   deepAll(card,'.pl-pill')[2].click(); await wait(250); // + Collect
+   c.collected=deepAll(card,'.pl-pill')[2].textContent.trim();
+   const relink=deepAll(card,'.pl-relink')[0];
+   if(relink){relink.click(); await wait(700);}
+   c.noNavFinal=location.pathname===before && !window.__cardClicked;
+   c.hostsInAnchor=[...document.querySelectorAll('.pl-host')].filter(h=>h.closest('a[href]')).length;
+   c.log=window.__log;window.__checks=c;window.__done=true;
+   document.title='FIXTURE-DONE '+JSON.stringify(c);return;
+ }
+ c.autoBoxesOnLoad=deepAll(document,'.pl-tr').length;
+ if(mode==='feed'){
+ const first=document.querySelector('shreddit-post');
+ const titleEl=first.querySelector('a[slot="title"]');
+ const boxes=deepAll(first,'.pl-tr');
+ const barEl=deepAll(first,'.pl-bar')[0];
+ const bodyEl=[...first.querySelectorAll('.md')].find(e=>e.textContent.includes('Visible snippet'));
+ const rect=e=>Math.round(e.getBoundingClientRect().top);
+ c.orderRects={title:rect(titleEl),titleBox:boxes[0]?rect(boxes[0]):-1,bar:barEl?rect(barEl):-1,
+   body:bodyEl?rect(bodyEl):-1,bodyBox:boxes[1]?rect(boxes[1]):-1};
+ c.orderOk=c.orderRects.title<c.orderRects.titleBox&&c.orderRects.titleBox<c.orderRects.bar&&
+   c.orderRects.bar<c.orderRects.body&&c.orderRects.body<c.orderRects.bodyBox;
+ c.hostsInAnchor=[...document.querySelectorAll('.pl-host')].filter(h=>h.closest('a[href]')).length;
+ c.bodyInPayload=window.__log.some(l=>l.includes('Visible snippet for feed post 1'));
+ c.decoyNotSent=!window.__log.some(l=>l.includes('hidden decoy')); }
+ const barsPer=()=>[...document.querySelectorAll('shreddit-post,article')].map(el=>deepAll(el,'.pl-bar').length);
+ c.barsPerCard=barsPer(); c.totalBars=deepAll(document,'.pl-bar').length;
+ // rescan storm: mutations x5 (SPA rerenders)
+ for(let i=0;i<5;i++){const d=document.createElement('div');d.textContent='rerender '+i;
+   document.getElementById('feed').appendChild(d);await wait(450);d.remove();await wait(450);}
+ c.barsAfterRescans=barsPer();
+ // open panel (long press) + translate page
+ const tab=deepAll(document,'#pl-panel-tab')[0];
+ tab.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:10,clientY:10}));
+ await wait(750);tab.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:10,clientY:10}));
+ await wait(500);
+ const panel=deepAll(document,'#pl-panel')[0];
+ c.summary=panel.querySelector('.pl-pn-summary').textContent;
+ panel.querySelector('[data-act="translate-page"]').click();
+ await wait(2500);
+ c.trBoxes=deepAll(document,'.pl-tr').length; c.emptyBoxes=deepAll(document,'.pl-tr-text').filter(e=>!e.textContent.trim()).length;
+ c.trPerCard=[...document.querySelectorAll('shreddit-post,article')].map(el=>deepAll(el,'.pl-tr').length);
+ c.status=panel.querySelector('.pl-pn-status').textContent;
+ if(mode==='feed'){
+   // infinite scroll: new card arrives, gets exactly one bar
+   document.getElementById('feed').insertAdjacentHTML('beforeend',
+     `<shreddit-post post-title="Late loaded feed post" author="late" subreddit-name="gamedev"
+       permalink="/r/gamedev/comments/late/post/" score="7"><div class="meta">r/gamedev · u/late</div>
+       <a slot="title" class="title" href="/r/gamedev/comments/late/post/">Late loaded feed post</a>
+       <div class="actions">↑ 7 · 💬 1</div></shreddit-post>`);
+   await wait(900);
+   c.barsAfterInfinite=barsPer();
+   c.summaryAfter=panel.querySelector('.pl-pn-summary').textContent;
+   // copy first card carries permalink
+   deepAll(document.querySelector('shreddit-post'),'.pl-pill')[0].click(); await wait(200);
+   c.copyHasPermalink=(window.__clipboard[0]||'').includes('/r/gamedev/comments/f1/');
+ }
+ c.log=window.__log;window.__checks=c; window.__done=true;
+ document.title='FIXTURE-DONE '+JSON.stringify(c);
+})().catch(e=>{document.title='FIXTURE-ERROR '+e.message;});
+</script></body></html>

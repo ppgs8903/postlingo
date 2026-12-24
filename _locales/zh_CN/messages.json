@@ -1,0 +1,5 @@
+{
+  "appName": { "message": "PostLingo — 帖子语言转换与收集" },
+  "appShortName": { "message": "PostLingo" },
+  "appDescription": { "message": "转换、复制、收集当前页面上已显示的帖子与回复（浏览器内置或你自己的 AI），AI 润色并按模板合并成图。不调用平台 API。" }
+}
