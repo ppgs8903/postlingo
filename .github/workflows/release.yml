@@ -16,7 +16,7 @@ jobs:
       - name: Build extension zip
         run: |
           VERSION=$(python3 -c "import json;print(json.load(open('manifest.json'))['version'])")
-          echo "version=$VERSION" >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           zip -r "postlingo-v$VERSION.zip" manifest.json background.js content.js popup.html popup.css popup.js offscreen.html offscreen.js download.html download.js lib src _locales icons -x '*.map'
           unzip -l "postlingo-v$VERSION.zip"
       - name: Upload to release
