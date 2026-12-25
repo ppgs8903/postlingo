@@ -466,6 +466,7 @@ details.pl-pn-edit summary{cursor:pointer;font-size:12px;font-weight:700}
 .pl-set-status{font-size:11.5px;color:var(--pl-muted);margin-top:6px;line-height:1.5;min-height:16px}
 .pl-set-status.pl-ok{color:#ea580c}
 .pl-set-status.pl-err{color:#ea580c}
+.pl-dl-float{position:fixed;right:84px;bottom:20px;width:min(392px,calc(100vw - 116px));z-index:2147483000}
 .pl-consent{position:fixed;right:84px;bottom:20px;width:min(392px,calc(100vw - 116px));
   background:var(--pl-surface);border:1px solid var(--pl-border);border-radius:16px;
   box-shadow:0 18px 48px rgba(0,0,0,.28);padding:20px 22px;pointer-events:auto;z-index:10}
@@ -585,6 +586,10 @@ function toast(text, ms = 2600, success = false) {
    it off; the edge circle reopens this card. */
 let consentCard = null;
 function hasConsent() { return state.settings.dataConsent === 'granted'; }
+function browserLang() {
+  try { return chrome.i18n?.getUILanguage?.() || navigator.language; }
+  catch { return navigator.language; }
+}
 function hideConsentCard() { if (consentCard) { consentCard.remove(); consentCard = null; } }
 function showConsentCard() {
   if (hasConsent() || consentCard?.isConnected) return;
@@ -596,7 +601,7 @@ function showConsentCard() {
   const h = document.createElement('h2'); h.textContent = t('consent.title');
   const intro = document.createElement('p'); intro.textContent = t('consent.intro');
   const ul = document.createElement('ul');
-  for (const k of ['read', 'builtin', 'ownAi', 'local', 'noTrack']) {
+  for (const k of ['default', 'read', 'builtin', 'ownAi', 'local', 'noTrack']) {
     const li = document.createElement('li');
     li.textContent = t('consent.' + k);
     ul.appendChild(li);
@@ -607,8 +612,12 @@ function showConsentCard() {
   agree.addEventListener('click', async () => {
     await saveSettings({ dataConsent: 'granted' });
     hideConsentCard();
+    // Agreeing only dismisses the card and starts translating — it must
+    // never open the panel (and never land on Settings).
+    state.view = 'translate';
+    if (state.panelMode === 'expanded') collapseCollection();
     scan(); refreshCollectButtons(); updateEdgeTab();
-    if (state.settings.autoTranslate) translatePage();
+    if (state.settings.autoTranslate) translatePage({ silent: true });
   });
   const decline = document.createElement('button');
   decline.className = 'pl-consent-decline'; decline.textContent = t('consent.decline');
@@ -1171,7 +1180,7 @@ async function detectSourceLocal(text) {
    or null when this path doesn't apply (fall through to background). */
 async function tryDirectBuiltin(item, body, onProgress) {
   if (typeof Translator === 'undefined') return null;
-  const target = Core.resolveTarget(state.settings, navigator.language).code;
+  const target = Core.resolveTarget(state.settings, browserLang()).code;
   if (!target) return null;
   const sample = item.kind === 'post' ? (item.title || body) : body;
   const source = await detectSourceLocal(sample);
@@ -1257,7 +1266,7 @@ function packStatusLabel() {
 /* Is the built-in pack ready, or does it need the one-time download?
    Returns {state:'ready'|'needs-download'|'unknown', source, target}. */
 async function builtinPreflight(sampleText) {
-  const target = Core.resolveTarget(state.settings, navigator.language).code;
+  const target = Core.resolveTarget(state.settings, browserLang()).code;
   const done = (o) => { state.packStatus = o; updateSummary(); return o; };
   if (!target) return done({ state: 'unknown', source: '', target });
   if (state.builtinReady.has(pairKey('*', target))) {
@@ -1359,8 +1368,27 @@ function embedDownloadFrame(slot, source, target) {
   }, 4000);
   return frame;
 }
+let packPollTimer = null;
+function pollPackReady(source, target) {
+  // Fallback if the completion signal is missed: poll availability
+  // until the pack is ready, then run the same completion path.
+  clearInterval(packPollTimer);
+  let tries = 0;
+  packPollTimer = setInterval(async () => {
+    if (++tries > 60 || state.builtinReady.has(pairKey('*', target))) {
+      clearInterval(packPollTimer); return;
+    }
+    try {
+      if (typeof Translator !== 'undefined' && source && source !== 'auto') {
+        const st = await Translator.availability({ sourceLanguage: source, targetLanguage: target });
+        if (st === 'available') { clearInterval(packPollTimer); onPackDownloaded(source, target); }
+      }
+    } catch { /* keep polling */ }
+  }, 2000);
+}
 function requestPackDownload(source, target, retryFn, hostEl) {
   if (retryFn) state.pendingRetries.push(retryFn);
+  pollPackReady(source, target);
   const slot = hostEl ||
     (panel && panel.querySelector('.pl-pn-dlslot')) ||
     (panel && panel.querySelector('.pl-set-dlslot'));
@@ -1388,12 +1416,20 @@ function onPackDownloaded(source, target) {
   retries.forEach((fn) => { try { fn(); } catch { /* item may be gone */ } });
   setLastStatus(t('download.done'));
   refreshPackStatus();
+  // Pack landed: translations must appear on their own — rescan and
+  // translate visible items even if no retry was queued (download may
+  // have started from Settings/popup). No panel opening, no refresh.
+  if (hasConsent()) {
+    scan(); refreshCollectButtons();
+    if (state.settings.autoTranslate) translatePage({ silent: true });
+  }
 }
 
 /* Inline download card — never a raw error. hostEl gets filled with the
    explanation + one clear next action (+ "Use my AI" when configured). */
 function showDownloadCard(hostEl, info, retryFn, useAiFn) {
   setLastStatus(t('panel.downloadStatus'));
+  pollPackReady(info?.source, info?.target);
   if (!hostEl) return;
   hostEl.classList.remove('pl-err');
   hostEl.classList.add('pl-dlcard');
@@ -1459,7 +1495,7 @@ async function translateItemInner(item, btn, engineOverride, opts = {}) {
   }
 
   const requestedEngine = engineOverride || state.settings.engine || 'auto';
-  const target = Core.resolveTarget(state.settings, navigator.language);
+  const target = Core.resolveTarget(state.settings, browserLang());
   const key = Core.cacheKey(requestedEngine, state.settings.sourceLang, target);
   if (item.trBoxes) item.trBoxes.forEach(removeUI);
   removeHostsFor(item, ['tr-title', 'tr-body']); // no stacked duplicates
@@ -1902,7 +1938,7 @@ function langMenuKeys(e) {
 }
 async function selectTargetLanguage(preset) {
   closeLangMenu();
-  const cur = Core.resolveTarget(state.settings, navigator.language);
+  const cur = Core.resolveTarget(state.settings, browserLang());
   if (cur.code === preset.code) return;
   await saveSettings({ targetCode: preset.code, targetLang: preset.name, targetCustom: '' });
   state.packStatus = { state: 'unknown', source: '', target: preset.code };
@@ -1925,7 +1961,7 @@ function openLangMenu() {
   title.className = 'pl-lang-title';
   title.textContent = t('panel.langMenuTitle');
   menu.appendChild(title);
-  const cur = Core.resolveTarget(state.settings, navigator.language);
+  const cur = Core.resolveTarget(state.settings, browserLang());
   for (const preset of Core.LANG_PRESETS) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -2122,7 +2158,7 @@ function renderSettings() {
   const target = q('.pl-set-target');
   target.innerHTML = Core.LANG_PRESETS
     .map((l) => `<option value="${l.code}">${l.name} (${l.code})</option>`).join('');
-  target.value = Core.resolveTarget(s, navigator.language).code;
+  target.value = Core.resolveTarget(s, browserLang()).code;
   if (!target.value) target.selectedIndex = 0;
   const source = q('.pl-set-source');
   source.innerHTML = '<option value="auto">' + t('translateTab.autoDetect') + '</option>' +
@@ -2210,6 +2246,8 @@ function updateSummary() {
     const text = lines.join(' · ');
     if (statusEl.textContent !== text) statusEl.textContent = text;
   }
+  const laterBtn = panel.querySelector('[data-act="download-pack-later"]');
+  if (laterBtn) laterBtn.hidden = state.packStatus?.state !== 'needs-download';
 }
 
 function visibleItems() {
@@ -2230,7 +2268,7 @@ function visibleItems() {
    Sequential (kind to rate limits), with progress + cancel. If the
    built-in pack needs its one-time download, pause on a download card
    and resume automatically when the pack lands. */
-async function translatePage() {
+async function translatePage(opts = {}) {
   if (state.pageRun) return;
   if (!panel) buildCollection();
   const all = visibleItems();
@@ -2238,7 +2276,7 @@ async function translatePage() {
   if (!all.length) {
     setLastStatus(t('panel.noItemsStatus'));
     toast(t('panel.noItemsStatus'), 4200);
-    openCollection('translate');
+    if (!opts.silent) openCollection('translate');
     return;
   }
   if (!items.length) {
@@ -2253,6 +2291,25 @@ async function translatePage() {
       if ((state.settings.engine || 'auto') === 'auto' && hasOwnAI()) {
         setLastStatus(t('panel.fallbackAiStatus'));
         return translatePageWithEngine('own', items);
+      }
+      if (opts.silent) {
+        // Auto-translate after consent: floating download card, panel stays shut.
+        const card = document.createElement('div');
+        card.className = 'pl-tr pl-dl-float';
+        overlay().appendChild(card);
+        showDownloadCard(card, pre,
+          () => { card.remove(); translatePage({ silent: true }); },
+          () => { card.remove(); translatePageWithEngine('own'); });
+        const dismiss = document.createElement('button');
+        dismiss.className = 'pl-pill'; dismiss.textContent = '✕';
+        dismiss.title = t('actions.cancel');
+        dismiss.addEventListener('click', () => {
+          card.remove();
+          setLastStatus(t('panel.downloadStatus')); // status line keeps the way back
+          toast(t('panel.downloadStatus'), 4200);
+        });
+        card.appendChild(dismiss);
+        return;
       }
       const slot = panel.querySelector('.pl-pn-dlslot');
       const card = document.createElement('div');
@@ -2275,7 +2332,7 @@ async function translatePage() {
 
 async function translatePageWithEngine(engineOverride, preItems) {
   if (state.pageRun) return;
-  const target = Core.resolveTarget(state.settings, navigator.language);
+  const target = Core.resolveTarget(state.settings, browserLang());
   const allItems = preItems || visibleItems().filter((i) => !i.translation && !i.translationTitle);
   const items = allItems.filter((i) => {
     const text = i.kind === 'post' ? (i.title || i.body) : i.body;
@@ -2379,6 +2436,7 @@ function buildCollection() {
           <div class="pl-pn-summary"></div>
           <div class="pl-pn-status" aria-live="polite"></div>
           <div class="pl-pn-dlslot"></div>
+          <button class="pl-btn" data-act="download-pack-later" hidden>${t('download.button')}</button>
           <div class="pl-set-row">
             <div><div class="pl-set-t">${t('panel.autoTranslate')}</div>
             <div class="pl-set-d">${t('panel.autoTranslateDesc')}</div></div>
@@ -2481,6 +2539,7 @@ function buildCollection() {
         <p class="pl-pn-note">${t('image.note')}</p>
       </section>
     </div>`;
+  panel.style.display = 'none'; // built hidden; only openCollection shows it
   overlay().appendChild(panel);
   panel.querySelector('.pl-pn-style').value =
     state.settings.polishPrompt || t('polish.defaultPrompt');
@@ -2549,7 +2608,7 @@ function buildCollection() {
     else if (act === 'download-pack') {
       const source = panel.dataset.packSource || state.settings.sourceLang || 'auto';
       const target = panel.dataset.packTarget ||
-        Core.resolveTarget(state.settings, navigator.language).code;
+        Core.resolveTarget(state.settings, browserLang()).code;
       requestPackDownload(source, target, () => refreshPackStatus(), panel.querySelector('.pl-set-dlslot'));
     }
     else if (act === 'save-ai' || act === 'test-ai') {
@@ -3172,7 +3231,7 @@ function queueAutoTranslate(items) {
       if (!isVisible(item.el)) continue;
       const bodyText = readBody(item);
       if (!bodyText && !(item.kind === 'post' && item.title)) continue;
-      const target = Core.resolveTarget(state.settings, navigator.language);
+      const target = Core.resolveTarget(state.settings, browserLang());
       const headText = item.kind === 'post' ? (item.title || bodyText) : bodyText;
       if (looksLikeTarget(headText, target.code) &&
           (!bodyText || looksLikeTarget(bodyText, target.code))) continue;
@@ -3264,6 +3323,7 @@ async function init() {
       ['settings', 'panelState', 'collection', 'basket', 'basketState',
        'autoDefaultMigrated']);
     state.settings = { ...Core.DEFAULTS, ...(stored.settings || {}) };
+    if (!stored.settings?.uiLang) state.settings.uiLang = Core.defaultUiLang(browserLang()); // fresh install only
     // Auto-translate became default ON in v0.5.6. Older saves persisted
     // autoTranslate:false even for users who never touched the toggle,
     // so flip it on once; an explicit off after this stays off.
@@ -3306,6 +3366,7 @@ async function init() {
   state.mode = state.settings.displayMode || 'both';
   if (!state.settings.dataConsent) showConsentCard();
   scan();
+  if (hasConsent() && state.settings.autoTranslate) translatePage({ silent: true });
   refreshCollectButtons();
   updateEdgeTab();
   initSelectionToolbar();
@@ -3408,7 +3469,7 @@ async function init() {
       refreshCollectButtons();
       if (panel && state.view === 'settings') renderSettings();
       if (state.settings.dataConsent === 'granted') hideConsentCard();
-      if (!prevAuto && state.settings.autoTranslate && hasConsent()) translatePage();
+      if (!prevAuto && state.settings.autoTranslate && hasConsent()) translatePage({ silent: true });
     });
   }
 }

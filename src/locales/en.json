@@ -40,6 +40,7 @@
     "builtin": "With Chrome's built-in translator, translation stays on your device.",
     "decline": "Not now",
     "declined": "PostLingo is off. Nothing is read or translated. Tap the orange circle any time to review this again.",
+    "default": "By default it uses Chrome's built-in translation into your browser language. You can change the engine and target language anytime in Settings or via the orange circle. Auto-translate is on and the interface follows your browser language; both can be changed in Settings. First use may need a one-time language pack download; PostLingo will show a download card and translate automatically when it finishes.",
     "intro": "PostLingo only works on Reddit pages you open. Here is exactly what happens to the text:",
     "local": "Your API key, settings, and collection are stored only in this browser (chrome.storage.local) and are never synced or uploaded.",
     "noTrack": "No telemetry, no analytics, no ads, and your data is never sold or shared.",

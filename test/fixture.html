@@ -127,7 +127,7 @@ let translateCount = 0;
 window.chrome = {
   storage: {
     local: {
-      _data: { autoDefaultMigrated: true, settings: { displayMode: 'both', showButtons: true, engine: 'auto', sourceLang: 'auto', targetCode: 'zh', uiLang: 'en', autoTranslate: false, dataConsent: new URLSearchParams(location.search).get('shot') === 'consent' ? '' : 'granted' },
+      _data: { autoDefaultMigrated: true, settings: { displayMode: 'both', showButtons: true, engine: 'auto', sourceLang: 'auto', targetCode: 'zh', uiLang: 'en', autoTranslate: ['consent','packdone','packmissing'].includes(new URLSearchParams(location.search).get('shot')), dataConsent: new URLSearchParams(location.search).get('shot') === 'consent' ? '' : 'granted', engine: 'builtin' },
         ...(new URLSearchParams(location.search).get('shot') === 'corrupt'
           ? { panelState: { mode: 'tucked', rect: { left: 99999, top: -500, width: 99999, height: 99999 },
               edge: 'nowhere', iconEdge: 'nowhere', iconTop: 99999, view: 'bogus' } } : {}) },
@@ -206,6 +206,16 @@ window.chrome = {
 <script src="../lib/core.js"></script>
 <script src="../lib/vendor/i18next.min.js"></script>
 <script src="../lib/i18n.js"></script>
+<script>
+if (['packdone','packmissing'].includes(new URLSearchParams(location.search).get('shot'))) {
+  window.__packState = 'downloadable';
+  window.Translator = { availability: async () => window.__packState };
+  window.LanguageDetector = { availability: async () => 'available',
+    create: async () => ({ detect: async () => [{ detectedLanguage: 'en', confidence: 1 }] }) };
+  if (new URLSearchParams(location.search).get('shot') === 'packdone') setTimeout(() => { window.__packState = 'available';
+    chrome.storage.local.set({ packReady: { 'en>zh': Date.now() } }); }, 1500);
+}
+</script>
 <script src="../content.js"></script>
 <script>
 /* ---- Drive the real UI: first-design structure ---- */
@@ -278,6 +288,32 @@ const clickByText = (root, text) => {
     window.__checks.genericPanelHeight = Math.round(gpanel.getBoundingClientRect().height);
     window.__done = true; document.title = 'FIXTURE-DONE ' + JSON.stringify(window.__checks); return;
   }
+  if (shot === 'packmissing') {
+    window.__checks = {};
+    await waitFor(() => !!deep(document, '.pl-dl-float'), 8000);
+    window.__checks.downloadCardShown = !!deep(document, '.pl-dl-float');
+    window.__checks.noTranslationYet = deepAll(document, '.pl-tr-text').length === 0;
+    deep(document, '.pl-dl-float').querySelectorAll('button').forEach(b => { if (b.textContent === '✕') b.click(); });
+    await wait(500);
+    window.__checks.cardDismissed = !deep(document, '.pl-dl-float');
+    deep(document, '#pl-panel-tab').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    await wait(600);
+    const pp2 = deep(document, '#pl-panel');
+    window.__checks.statusSaysPackNeeded = /pack/i.test(pp2.querySelector('.pl-pn-status').textContent);
+    window.__checks.laterButtonVisible = !pp2.querySelector('[data-act="download-pack-later"]').hidden;
+    window.__checks.translateTabActive = pp2.querySelector('[data-view="translate"]').classList.contains('pl-on');
+    window.__done = true; document.title = 'FIXTURE-DONE ' + JSON.stringify(window.__checks); return;
+  }
+  if (shot === 'packdone') {
+    window.__checks = {};
+    await waitFor(() => deepAll(document, '.pl-tr').length >= 3, 12000);
+    await wait(600);
+    const pp = deep(document, '#pl-panel');
+    window.__checks.translationsAfterPackDownload = deepAll(document, '.pl-tr').length;
+    window.__checks.panelNotOpenAfterPack = !pp || pp.style.display === 'none';
+    window.__checks.dlCardGone = !deep(document, '.pl-dl-float');
+    window.__done = true; document.title = 'FIXTURE-DONE ' + JSON.stringify(window.__checks); return;
+  }
   if (shot === 'consent') {
     window.__checks = {};
     await waitFor(() => !!deep(document, '.pl-consent'), 4000);
@@ -304,6 +340,12 @@ const clickByText = (root, text) => {
     window.__checks.grantedStored = chrome.storage.local._data.settings.dataConsent === 'granted';
     window.__checks.barsAfterConsent = deepAll(document, '.pl-bar').length;
     window.__checks.cardGoneAfterConsent = !deep(document, '.pl-consent');
+    await wait(1200);
+    const panelAfter = deep(document, '#pl-panel');
+    window.__checks.panelNotOpenAfterAgree = !panelAfter || panelAfter.style.display === 'none';
+    window.__checks.settingsNotShownAfterAgree = !(panelAfter && panelAfter.style.display !== 'none' &&
+      panelAfter.querySelector('[data-view="settings"]')?.classList.contains('pl-on'));
+    window.__checks.translationsAfterAgree = deepAll(document, '.pl-tr').length;
     window.__done = true; document.title = 'FIXTURE-DONE ' + JSON.stringify(window.__checks); return;
   }
   if (shot === 'corrupt') {
