@@ -841,7 +841,8 @@ function discoverGenericFeed() {
     const card = a.closest('article,[data-testid*="post"],[class*="post"],li,section') || a.parentElement;
     if (!card || card === document.body || isAdElement(card)) continue;
     seen.add(key);
-    const snippet = card.querySelector('[slot="text-body"] .md,[slot="text-body"],.md');
+    const snippet = [...card.querySelectorAll('[slot="text-body"] .md,[slot="text-body"],.md')]
+      .find((el) => isVisible(el) && extractText(el).length >= 2) || null;
     const sub = (href.match(/\/r\/([^/]+)\//) || [])[1] || '';
     out.push({ el: card, kind: 'post', opts: {
       generic: true, feed: true, titleEl: a,
@@ -886,11 +887,19 @@ function discoverEntries() {
     .map((el) => ({ el, kind: 'comment', opts: {} }));
   if (posts.length && comments.length) return posts.concat(comments);
   if (posts.length) {
-    // Feed/search/profile/saved: generic comments only OUTSIDE the
-    // shreddit posts (discoverGeneric enforces that), never inside.
+    // Mixed feed surfaces: most cards are shreddit-post, but some cards
+    // render as plain article/card markup. Those must be discovered as
+    // POSTS too (title + snippet) — previously they were only found as
+    // generic "comments" (body only, no title) or missed entirely.
+    const genericFeed = discoverGenericFeed().filter((e) =>
+      !e.el.querySelector('shreddit-post') &&
+      !postEls.some((p) => p.contains(e.el) || e.el.contains(p)));
+    // Generic comments only OUTSIDE shreddit posts and outside the
+    // generic feed cards (discoverGeneric enforces the former).
     const generic = discoverGeneric().filter((e) =>
-      e.kind === 'comment' && !isAdElement(e.el));
-    return posts.concat(generic);
+      e.kind === 'comment' && !isAdElement(e.el) &&
+      !genericFeed.some((f) => f.el.contains(e.el)));
+    return posts.concat(genericFeed, generic);
   }
   if (comments.length) {
     const genericFeed = discoverGenericFeed();
@@ -913,17 +922,42 @@ function discoverEntries() {
 
 /* ---------- Items & in-page insertion ---------- */
 function registerItem(el, kind, opts = {}) {
+  const data0 = opts.data ||
+    (kind === 'post' ? Adapter.postData(el) : Adapter.commentData(el));
+  const link0 = data0.permalink ? absPermalink(data0.permalink) : '';
   let item = state.byElement.get(el);
-  if (!item) {
+  // Virtualized feed RECYCLES elements: same node, different post now.
+  // The old item (bar/translation/autoSeen) must not stick to new content.
+  if (item && link0 && item.permalink && link0 !== item.permalink) {
+    removeHostsFor(item);
+    state.items.delete(item.id);
+    state.byElement.delete(el);
+    item = null;
+  }
+  if (!item && link0) {
     // Same content re-rendered as a new element (SPA/virtual list):
     // reuse the existing item instead of minting a second bar for it.
-    const d = opts.data || (kind === 'post' ? Adapter.postData(el) : Adapter.commentData(el));
-    const link = d.permalink ? absPermalink(d.permalink) : '';
-    if (link) item = [...state.items.values()].find((i) =>
-      i.kind === kind && i.permalink === link && i.el.isConnected);
+    // (No isConnected requirement: the old element is usually gone, and
+    // requiring it minted a fresh item whose autoSeen reset was fine but
+    // whose duplicate could fight the old one; el is re-pointed below.)
+    item = [...state.items.values()].find((i) =>
+      i.kind === kind && i.permalink === link0 &&
+      (i.el === el || !i.el.isConnected));
     if (item) state.byElement.set(el, item);
   }
   if (item) {
+    if (item.el !== el) {
+      // Re-point at the live element; stale anchors/hosts from the old
+      // element would attach UI where nobody can see it.
+      item.el = el;
+      if (!item.titleEl?.isConnected || !el.contains(item.titleEl)) item.titleEl = null;
+      if (!item.bodyEl?.isConnected || !el.contains(item.bodyEl)) item.bodyEl = null;
+      if (item.barHost && !el.contains(item.barHost)) {
+        item.barHost.remove(); item.bar = null; item.barHost = null;
+      }
+      item.trBoxes = (item.trBoxes || []).filter((b) => b.isConnected && el.contains(b.plHost || b));
+      try { el.dataset.plItemId = item.id; } catch { /* frozen node */ }
+    }
     if (opts.feed) item.feed = true;
     if (opts.bodyEl) item.bodyEl = opts.bodyEl;
     if (opts.titleEl) item.titleEl = opts.titleEl;
@@ -1026,29 +1060,64 @@ function insertBelow(refEl, node, fallbackParent, slotIfCustomParent) {
    wrap the whole card (then hosts would nest in that link). A whole-card
    link wrap is fine: the host click guard prevents navigation. */
 function bodyContainerOf(item) {
-  return [...item.el.querySelectorAll('[slot="text-body"]')]
-    .find((el) => {
+  // Only a VISIBLE container: some feed cards carry a hidden duplicate
+  // [slot="text-body"] (hydration/SEO variant) before the rendered one,
+  // and hosts inserted into it never show — the card looks unrecognized
+  // while link posts (no body container, slot fallback) work fine.
+  const cands = [...item.el.querySelectorAll('[slot="text-body"]')]
+    .filter((el) => {
       if (el.closest('.pl-host')) return false;
+      if (!isVisible(el)) return false;
       const a = el.closest('a[href]');
       return !a || a.contains(item.el);
-    }) || null;
+    });
+  // Prefer the container that actually holds the visible body.
+  return cands.find((el) => item.bodyEl && el.contains(item.bodyEl)) ||
+    cands[0] || null;
+}
+/* A host counts as rendered only if it has layout AND overlaps the card
+   (a host inside a hidden/clamped container has no box, or a box the
+   card's overflow clips away). */
+function hostRendered(item, host) {
+  if (!host?.isConnected) return false;
+  const r = host.getBoundingClientRect();
+  if (r.height === 0 || r.width === 0) return false;
+  const card = item.el.getBoundingClientRect();
+  if (card.height === 0) return true; // card itself unlaid-out: don't churn
+  return r.bottom > card.top + 1 && r.top < card.bottom - 1;
+}
+/* Last-resort placement guarantee: if the preferred home did not render
+   (hidden container, unrendered slot), move the host to the text-body
+   slot after the title, and if even that does not render, as a sibling
+   right after the card — visible beats perfectly placed. */
+function ensureHostRendered(item, host) {
+  if (!isVisible(item.el) || hostRendered(item, host)) return;
+  insertBelow(titleAnchor(item) || item.bodyEl, host, item.el, 'text-body');
+  if (hostRendered(item, host)) return;
+  const parent = item.el.parentElement;
+  if (parent && !/^shreddit-/i.test(parent.tagName)) {
+    host.removeAttribute('slot');
+    parent.insertBefore(host, item.el.nextSibling);
+  }
 }
 function placeTitleBox(item, host) {
   const titleEl = item.titleEl;
   const titleBox = titleEl?.closest?.('[slot="title"]');
-  if (titleBox && titleBox !== titleEl && !titleBox.closest('a[href]')) {
+  if (titleBox && titleBox !== titleEl && !titleBox.closest('a[href]') &&
+      isVisible(titleBox)) {
     host.removeAttribute('slot');
     const barIn = item.barHost?.parentElement === titleBox ? item.barHost : null;
     titleBox.insertBefore(host, barIn || titleEl.nextSibling);
-    return;
+  } else {
+    const bodyBox = bodyContainerOf(item);
+    if (bodyBox) {
+      host.removeAttribute('slot');
+      bodyBox.insertBefore(host, bodyBox.firstChild);
+    } else {
+      insertBelow(titleAnchor(item) || item.bodyEl, host, item.el, 'text-body');
+    }
   }
-  const bodyBox = bodyContainerOf(item);
-  if (bodyBox) {
-    host.removeAttribute('slot');
-    bodyBox.insertBefore(host, bodyBox.firstChild);
-    return;
-  }
-  insertBelow(titleAnchor(item) || item.bodyEl, host, item.el, 'text-body');
+  ensureHostRendered(item, host);
 }
 /* Where in-page UI anchors: after the title container (feed title links
    sit inside [slot="title"]; inserting inside the link's parent chain
@@ -1521,6 +1590,7 @@ async function translateItemInner(item, btn, engineOverride, opts = {}) {
     insertBelow(item.bodyEl, bodyBox.host, item.el,
       item.kind === 'post' ? 'text-body' : 'comment'); // below the body
     bodyBox.text.textContent = t('translation.translating');
+    ensureHostRendered(item, bodyBox.host);
   }
 
   const setLabels = (e) => {
@@ -1766,7 +1836,14 @@ function pill(label, onclick) {
 }
 
 function attachToolbar(item) {
-  if (item.barHost?.isConnected) { dedupeHosts(); return; }
+  if (item.barHost?.isConnected) {
+    // Connected but not rendered (hidden container / unrendered slot):
+    // relocate instead of leaving the card looking unrecognized.
+    if (isVisible(item.el) && !hostRendered(item, item.barHost)) {
+      ensureHostRendered(item, item.barHost);
+    }
+    dedupeHosts(); return;
+  }
   removeHostsFor(item, ['bar']);
   readBody(item);
   const bodyEl = item.bodyEl;
@@ -1808,6 +1885,7 @@ function attachToolbar(item) {
   }
   item.bar = bar;
   item.barHost = host;
+  ensureHostRendered(item, host);
 }
 
 /* ---------- Collection panel (draggable floating panel) ---------- */
@@ -3217,27 +3295,41 @@ function scan() {
   let posts = 0, comments = 0;
   const claimed = new Set();
   for (const entry of discoverEntries()) {
-    const { el, kind } = entry;
-    if (!isVisible(el)) continue;
-    const item = registerItem(el, kind, entry.opts);
-    const body = readBody(item);
-    if (kind === 'comment' && !body) continue; // collapsed/hidden: not counted
-    if (kind === 'post' && !item.title && !body) continue;
-    // One bar per content block: if another item already owns this
-    // body/title element, this entry is a duplicate discovery.
-    const claimEl = item.bodyEl || item.titleEl;
-    if (claimEl && claimed.has(claimEl)) continue;
-    if (claimEl) claimed.add(claimEl);
-    if (kind === 'post') posts++; else comments++;
-    if (state.settings.showButtons && !(item.bar && item.bar.isConnected)) {
-      attachToolbar(item);
-    }
-    // Auto-translate is default ON: every newly seen visible item is
-    // queued once, whether or not the button bar is shown.
-    if (!item.autoSeen && !item.translation && !item.translationTitle) {
-      item.autoSeen = true;
-      fresh.push(item);
-    }
+    // One malformed card must never abort the scan for every card after
+    // it — that reads exactly like "some posts aren't recognized".
+    try {
+      const { el, kind } = entry;
+      if (!isVisible(el)) continue;
+      const item = registerItem(el, kind, entry.opts);
+      const body = readBody(item);
+      if (kind === 'comment' && !body) continue; // collapsed/hidden: not counted
+      if (kind === 'post' && !item.title && !body) continue;
+      // One bar per content block: if another item already owns this
+      // body/title element, this entry is a duplicate discovery.
+      const claimEl = item.bodyEl || item.titleEl;
+      if (claimEl && claimed.has(claimEl)) continue;
+      if (claimEl) claimed.add(claimEl);
+      if (kind === 'post') posts++; else comments++;
+      if (state.settings.showButtons) attachToolbar(item);
+      // Reddit hydration/virtualization can wipe our hosts after we
+      // translated: restore the boxes from cache instead of leaving a
+      // bar that says "hide translation" over nothing.
+      const boxesAlive = (item.trBoxes || []).some((b) => b.isConnected);
+      if ((item.translation || item.translationTitle) && !boxesAlive &&
+          !item.busy && !item.starting && Object.keys(item.cache || {}).length) {
+        translateItem(item, item.translateBtn || document.createElement('button'),
+          null, { force: true, quiet: true }).catch(() => { /* rescan retries */ });
+      }
+      // Auto-translate is default ON: every newly seen visible item is
+      // queued once, whether or not the button bar is shown. A failed
+      // or skipped attempt clears autoSeen (with a retry throttle), so
+      // a card missed once is not missed forever.
+      if (!item.autoSeen && !item.translation && !item.translationTitle &&
+          Date.now() >= (item.autoRetryAt || 0)) {
+        item.autoSeen = true;
+        fresh.push(item);
+      }
+    } catch { /* skip this card, keep scanning the rest */ }
   }
   if (!state.settings.showButtons) {
     for (const item of state.items.values()) { removeUI(item.bar); item.bar = null; }
@@ -3260,26 +3352,42 @@ function scan() {
 function queueAutoTranslate(items) {
   state.autoQueue = state.autoQueue.then(async () => {
     for (const item of items) {
-      if (!state.settings.autoTranslate) return;
-      if (state.packBlocked) {
-        state.pendingRetries.push(() => queueAutoTranslate(items));
-        return;
-      }
-      if (!item.el.isConnected || item.translation || item.translationTitle) continue;
-      if (!isVisible(item.el)) continue;
-      const bodyText = readBody(item);
-      if (!bodyText && !(item.kind === 'post' && item.title)) continue;
-      const target = Core.resolveTarget(state.settings, browserLang());
-      const headText = item.kind === 'post' ? (item.title || bodyText) : bodyText;
-      if (looksLikeTarget(headText, target.code) &&
-          (!bodyText || looksLikeTarget(bodyText, target.code))) continue;
-      const btn = item.translateBtn || document.createElement('button');
-      const res = await translateItem(item, btn, null,
-        { force: true, quiet: true });
-      if (res?.needsDownload) {
-        state.packBlocked = true;
-        state.pendingRetries.push(() => queueAutoTranslate(items));
-        return;
+      try {
+        if (!state.settings.autoTranslate) return;
+        if (state.packBlocked) {
+          state.pendingRetries.push(() => queueAutoTranslate(items));
+          return;
+        }
+        if (item.translation || item.translationTitle) continue;
+        if (!item.el.isConnected || !isVisible(item.el)) {
+          item.autoSeen = false; // virtualized away: retry when it returns
+          continue;
+        }
+        const bodyText = readBody(item);
+        if (!bodyText && !(item.kind === 'post' && item.title)) {
+          item.autoSeen = false; // content not filled in yet: retry later
+          item.autoRetryAt = Date.now() + 5000;
+          continue;
+        }
+        const target = Core.resolveTarget(state.settings, browserLang());
+        const headText = item.kind === 'post' ? (item.title || bodyText) : bodyText;
+        if (looksLikeTarget(headText, target.code) &&
+            (!bodyText || looksLikeTarget(bodyText, target.code))) continue;
+        const btn = item.translateBtn || document.createElement('button');
+        const res = await translateItem(item, btn, null,
+          { force: true, quiet: true });
+        if (res?.needsDownload) {
+          state.packBlocked = true;
+          state.pendingRetries.push(() => queueAutoTranslate(items));
+          return;
+        }
+        if (!res?.ok && !res?.skipped) {
+          item.autoSeen = false;
+          item.autoRetryAt = Date.now() + 60000;
+        }
+      } catch {
+        item.autoSeen = false;
+        item.autoRetryAt = Date.now() + 60000;
       }
     }
   }).catch(() => { /* keep queue alive */ });
@@ -3463,6 +3571,9 @@ async function init() {
   });
   watchdog.observe(document.documentElement, { childList: true, subtree: true });
   setInterval(() => { ensureOverlay(); observeBody(); }, 1000);
+  // Virtualized feed swaps cards on scroll; rescan (debounced) so cards
+  // that enter the viewport always get their bar + auto-translate.
+  addEventListener('scroll', scheduleScan, { passive: true });
   addEventListener('focus', ensureOverlay);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) ensureOverlay();

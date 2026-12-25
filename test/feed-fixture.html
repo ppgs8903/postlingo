@@ -13,7 +13,7 @@
 <script>
 const mode = new URLSearchParams(location.search).get('mode') || 'feed';
 const paths={search:'/search/?q=games',profile:'/user/dev/',wiki:'/r/gamedev/wiki/index',
- settings:'/settings/',media:'/r/popular/',feed:'/',genericfeed:'/r/all/',dup:'/r/gamedev/comments/solo/post/',linkwrap:'/r/popular/',shot:'/r/popular/',autooff:'/r/popular/'};
+ settings:'/settings/',media:'/r/popular/',feed:'/',genericfeed:'/r/all/',dup:'/r/gamedev/comments/solo/post/',linkwrap:'/r/popular/',shot:'/r/popular/',autooff:'/r/popular/',mixed3:'/r/popular/'};
 history.replaceState(null,'',paths[mode]||'/');
 const card = (n, generic) => generic
  ? `<article><div class="meta">r/gamedev · u/dev${n}</div>
@@ -92,6 +92,30 @@ else if (mode === 'shot') document.getElementById('feed').innerHTML =
     <a slot="title" class="title" href="/r/iOSProgramming/comments/s1/gotchas/">Any 'gotchas' in having a dev account and publishing to the App store for personal use only apps?</a>
     <div slot="text-body"><div class="md"><p>I make software for a living - but not on the apple side of things. I've always had a long list of little apps i've wanted to make, and with AI obviously I can now make these easily. I've got a few apps i've made and deploy to my phone, but I'd like to not have to refresh them each week (I know with a dev account its yearly), and would be nice for a couple of family members to be able to use some of the apps too. Is my best route a dev account and publishing to the App store - I was thinking unlisted? Unless theres a downside to that?</p></div></div>
     <div class="actions">↑ 8 · 💬 28 · Share</div></shreddit-post>`;
+else if (mode === 'mixed3') document.getElementById('feed').innerHTML = `
+ <shreddit-post post-title="Looking for Roblox devs and helpers" author="dev" subreddit-name="developers"
+   permalink="/r/developers/comments/x1/looking/" score="2" post-type="text">
+   <div class="meta">r/developers · 3 days ago</div>
+   <a slot="title" class="title" href="/r/developers/comments/x1/looking/">Looking for Roblox devs and helpers</a>
+   <div slot="text-body" style="display:none"><div class="md"><p>hidden duplicate body container</p></div></div>
+   <div slot="text-body"><div class="md"><p>text me</p></div></div>
+   <div class="actions">↑ 2 · 💬 2 · Share</div></shreddit-post>
+ <article>
+   <div class="meta">r/askanything · 6 hr. ago</div>
+   <a class="title" href="/r/askanything/comments/x2/agents/">What the hell are these news stories saying AI agents developed their own language?</a>
+   <div class="md"><p>What does that mean and is it as alarming as I think it is?</p></div>
+   <div class="actions">↑ 9 · 💬 35 · Share</div></article>
+ <shreddit-post post-title="SwiftSimSlim: Cut iOS Simulator RAM usage by up to 74%" author="ios" subreddit-name="iOSProgramming"
+   permalink="/r/iOSProgramming/comments/x3/swift/" score="59" post-type="link">
+   <div class="meta">r/iOSProgramming · 2 days ago</div>
+   <a slot="title" class="title" href="/r/iOSProgramming/comments/x3/swift/">SwiftSimSlim: Cut iOS Simulator RAM usage by up to 74% (2.65 GB → 688 MB)</a>
+   <div class="actions">↑ 59 · 💬 0 · Share</div></shreddit-post>
+ <shreddit-post id="rerender-card" post-title="A normal text post that gets re-rendered" author="re" subreddit-name="gamedev"
+   permalink="/r/gamedev/comments/x4/rerender/" score="12" post-type="text">
+   <div class="meta">r/gamedev · 1 hr. ago</div>
+   <a slot="title" class="title" href="/r/gamedev/comments/x4/rerender/">A normal text post that gets re-rendered</a>
+   <div slot="text-body"><div class="md"><p>Body of the re-rendered post with enough English text.</p></div></div>
+   <div class="actions">↑ 12 · 💬 4 · Share</div></shreddit-post>`;
 window.__log=[]; window.__clipboard=[]; window.__cardClicked=false;
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#cardlink')&&!e.target.closest('.pl-host'))window.__cardClicked=true;});
 Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>window.__clipboard.push(t)}});
@@ -121,6 +145,26 @@ const deepAll=(root,sel)=>{const out=[];const walk=x=>{if(!x.querySelectorAll)re
  x.querySelectorAll('*').forEach(e=>{if(e.shadowRoot)walk(e.shadowRoot);});};walk(root);return out;};
 (async()=>{
  const c={}; await wait(1600);
+ if(mode==='mixed3'){
+   // Simulate Reddit hydration/virtualization wiping our hosts from one
+   // card, then a mutation-triggered rescan must restore bar+translation.
+   document.querySelectorAll('#rerender-card .pl-host').forEach(h=>h.remove());
+   const d=document.createElement('div');d.textContent='hydration';
+   document.getElementById('feed').appendChild(d); await wait(1200); d.remove(); await wait(600);
+   const cards=[...document.querySelectorAll('shreddit-post,article')];
+   const vis=e=>e.getBoundingClientRect().height>0;
+   c.cards=cards.length;
+   c.barsVisiblePerCard=cards.map(el=>deepAll(el,'.pl-bar').filter(vis).length);
+   c.titleBoxesVisiblePerCard=cards.map(el=>deepAll(el,'.pl-tr-title').filter(vis).length);
+   c.bodyBoxesVisiblePerCard=cards.map(el=>deepAll(el,'.pl-tr-body').filter(vis).length);
+   c.allBarsVisible=c.barsVisiblePerCard.every(n=>n===1);
+   c.allTitlesTranslated=c.titleBoxesVisiblePerCard.every(n=>n===1);
+   c.textBodiesTranslated=c.bodyBoxesVisiblePerCard[0]===1&&c.bodyBoxesVisiblePerCard[1]===1&&c.bodyBoxesVisiblePerCard[3]===1;
+   c.shortBodySent=window.__log.some(l=>l.includes('text me'));
+   c.hiddenDupNotSent=!window.__log.some(l=>l.includes('hidden duplicate'));
+   c.log=window.__log;window.__checks=c;window.__done=true;
+   document.title='FIXTURE-DONE '+JSON.stringify(c);return;
+ }
  if(mode==='shot'){c.trBoxes=deepAll(document,'.pl-tr').length;window.__checks=c;window.__done=true;document.title='FIXTURE-DONE '+JSON.stringify(c);return;}
  if(mode==='linkwrap'||mode==='autooff'){
    const card=document.querySelector('shreddit-post');
