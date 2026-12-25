@@ -112,3 +112,19 @@ assert.equal(Core.normalizeProvider('openai'), 'openai-compatible');
 assert.equal(Core.normalizeProvider('deepseek'), 'deepseek');
 assert.equal(Core.normalizeProvider(''), 'openai-compatible');
 console.log('provider preset tests passed');
+
+// Language tag normalization: detector zh-Hans == preset zh (no fake pair error)
+assert.equal(Core.normalizeLangTag('zh-Hans'), 'zh');
+assert.equal(Core.normalizeLangTag('zh-CN'), 'zh');
+assert.equal(Core.normalizeLangTag('zh-Hant'), 'zh-Hant');
+assert.equal(Core.normalizeLangTag('zh-TW'), 'zh-Hant');
+assert.equal(Core.normalizeLangTag('EN-us'), 'en-US');
+assert.ok(Core.sameLang('zh-Hans', 'zh'));
+assert.ok(Core.sameLang('zh-TW', 'zh-Hant'));
+assert.ok(!Core.sameLang('zh-Hans', 'zh-Hant'));
+assert.ok(!Core.sameLang('en', 'zh'));
+assert.equal(Core.hasLetters('👍'), false);
+assert.equal(Core.hasLetters('123 !!!'), false);
+assert.equal(Core.hasLetters('👍 nice'), true);
+assert.equal(Core.hasLetters('中文'), true);
+console.log('lang normalize/hasLetters tests passed');

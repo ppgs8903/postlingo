@@ -1223,17 +1223,62 @@ function hostRendered(item, host) {
   if (card.height === 0) return true; // card itself unlaid-out: don't churn
   return r.bottom > card.top + 1 && r.top < card.bottom - 1;
 }
+/* Search-result cards are grids (thumbnail | content): a host that
+   lands in the thumbnail column renders, but in the LEFT column while
+   the title sits in the right one (two stacked title boxes + bar on
+   the left, original on the right). Detect that geometry: host starts
+   well left of the title/body and does not span the card. */
+function hostInLeftColumn(item, host) {
+  if (!host?.isConnected || !item.el?.isConnected) return false;
+  const ref = (item.titleEl?.isConnected && item.titleEl) ||
+    (item.bodyEl?.isConnected && item.bodyEl) || null;
+  if (!ref) return false;
+  const hr = host.getBoundingClientRect();
+  const rr = ref.getBoundingClientRect();
+  const card = item.el.getBoundingClientRect();
+  if (!hr.height || !rr.height || !card.width) return false;
+  return rr.left - hr.left > 60 && hr.width < card.width * 0.75;
+}
 /* Last-resort placement guarantee: if the preferred home did not render
    (hidden container, unrendered slot), move the host to the text-body
    slot after the title, and if even that does not render, as a sibling
-   right after the card — visible beats perfectly placed. */
+   right after the card — visible beats perfectly placed. A host stuck
+   in a search card's left column is relocated the same way: first to
+   a full-width row inside the card, then right after the card. */
+/* Host must sit in the content column, not clipped at the thread-line
+   left edge behind the translation box: indent it to the body/title. */
+function indentHostToContent(item, host) {
+  if (item.kind !== 'comment') return; // search/feed rows span full width
+  const ref = (item.bodyEl?.isConnected && isVisible(item.bodyEl) && item.bodyEl) ||
+    (item.titleEl?.isConnected && isVisible(item.titleEl) && item.titleEl) || null;
+  if (!ref || !host?.isConnected) return;
+  const diff = ref.getBoundingClientRect().left - host.getBoundingClientRect().left;
+  if (diff <= 24) return;
+  const cur = parseFloat(host.style.marginLeft) || 0;
+  host.style.marginLeft = (cur + diff) + 'px';
+  host.style.boxSizing = 'border-box';
+  host.style.maxWidth = 'calc(100% - ' + (cur + diff) + 'px)';
+}
 function ensureHostRendered(item, host) {
-  if (!isVisible(item.el) || hostRendered(item, host)) return;
-  insertBelow(titleAnchor(item) || item.bodyEl, host, item.el, 'text-body');
-  if (hostRendered(item, host)) return;
+  if (!isVisible(item.el)) return;
+  if (hostRendered(item, host) && !hostInLeftColumn(item, host)) {
+    indentHostToContent(item, host);
+    return;
+  }
+  if (hostInLeftColumn(item, host)) {
+    placeGenericHost(item, host, host.dataset.plKind || '');
+    if (hostRendered(item, host) && !hostInLeftColumn(item, host)) return;
+  } else {
+    insertBelow(titleAnchor(item) || item.bodyEl, host, item.el, 'text-body');
+    if (hostRendered(item, host) && !hostInLeftColumn(item, host)) return;
+  }
   const parent = item.el.parentElement;
   if (parent && !/^shreddit-/i.test(parent.tagName)) {
     host.removeAttribute('slot');
+    host.style.width = '100%';
+    host.style.maxWidth = '100%';
+    host.style.gridColumn = '1 / -1';
+    host.style.flex = '1 1 100%';
     parent.insertBefore(host, item.el.nextSibling);
   }
 }
@@ -1247,14 +1292,23 @@ function placeGenericHost(item, host, kind) {
   host.style.width = '100%';
   host.style.maxWidth = '100%';
   host.style.gridColumn = '1 / -1';
+  host.style.flex = '1 1 100%'; // flex-row cards: own row, not a column
   const card = item.el;
   const bar = item.barHost?.parentElement === card ? item.barHost : null;
   if (kind === 'tr-title' && bar) card.insertBefore(host, bar);
   else if (kind === 'tr-body' && bar) card.insertBefore(host, bar.nextSibling);
   else card.appendChild(host);
 }
+/* Search results: every host (bar/title/body) is a full-width row
+   below the card content, whatever element type the card is — slot
+   placement there lands in the thumbnail column. */
+function isSearchPath() { return /^\/search\/?$/.test(location.pathname); }
 function placeTitleBox(item, host) {
-  if (item.generic) { placeGenericHost(item, host, 'tr-title'); return; }
+  if (item.generic || isSearchPath()) {
+    placeGenericHost(item, host, 'tr-title');
+    ensureHostRendered(item, host);
+    return;
+  }
   const titleEl = item.titleEl;
   const titleBox = titleEl?.closest?.('[slot="title"]');
   if (titleBox && titleBox !== titleEl && !titleBox.closest('a[href]') &&
@@ -1294,10 +1348,30 @@ function removeHostsFor(item, kinds) {
 }
 function dedupeHosts() {
   const seen = new Set();
+  const seenInCard = new Map();
   document.querySelectorAll('.pl-host[data-pl-item]').forEach((h) => {
+    // Orphan from a previous content-script instance (extension updated
+    // without a page reload) or a deleted item: its id is unknown to
+    // this instance, and keying dedupe by id alone kept BOTH copies —
+    // two identical title boxes stacked in the search card.
+    if (!state.items.has(h.dataset.plItem)) { h.remove(); return; }
     const key = h.dataset.plItem + '|' + h.dataset.plKind;
-    if (seen.has(key)) h.remove();
-    else seen.add(key);
+    if (seen.has(key)) { h.remove(); return; }
+    seen.add(key);
+    // Same card discovered as two items (shreddit + generic twin):
+    // identical translation box text twice inside one card = duplicate.
+    // Bars are excluded (their labels are identical on every card).
+    if (h.dataset.plKind === 'tr-title' || h.dataset.plKind === 'tr-body') {
+      const card = h.closest('shreddit-post,shreddit-comment,article');
+      const text = (h.shadowRoot?.textContent || '').replace(/\s+/g, ' ').trim();
+      if (card && text) {
+        const cardKey = h.dataset.plKind + '|' + text;
+        let perCard = seenInCard.get(card);
+        if (!perCard) { perCard = new Set(); seenInCard.set(card, perCard); }
+        if (perCard.has(cardKey)) { h.remove(); return; }
+        perCard.add(cardKey);
+      }
+    }
   });
 }
 
@@ -1391,7 +1465,7 @@ function hasOwnAI() { return !!(state.settings.baseUrl && state.settings.model);
 
 async function detectSourceLocal(text) {
   if (state.settings.sourceLang && state.settings.sourceLang !== 'auto') {
-    return state.settings.sourceLang;
+    return Core.normalizeLangTag(state.settings.sourceLang);
   }
   if (typeof LanguageDetector === 'undefined') return '';
   try {
@@ -1402,7 +1476,7 @@ async function detectSourceLocal(text) {
     const results = await detector.detect(String(text || '').slice(0, 2000));
     if (detector.destroy) detector.destroy();
     const top = (results || []).find((r) => r.detectedLanguage && r.detectedLanguage !== 'und');
-    return top ? top.detectedLanguage : '';
+    return top ? Core.normalizeLangTag(top.detectedLanguage) : '';
   } catch { return ''; }
 }
 
@@ -1412,7 +1486,7 @@ async function detectSourceLocal(text) {
    or null when this path doesn't apply (fall through to background). */
 async function tryDirectBuiltin(item, body, onProgress) {
   if (typeof Translator === 'undefined') return null;
-  const target = Core.resolveTarget(state.settings, browserLang()).code;
+  const target = Core.normalizeLangTag(Core.resolveTarget(state.settings, browserLang()).code);
   if (!target) return null;
   const sample = item.kind === 'post' ? (item.title || body) : body;
   const source = await detectSourceLocal(sample);
@@ -1498,7 +1572,7 @@ function packStatusLabel() {
 /* Is the built-in pack ready, or does it need the one-time download?
    Returns {state:'ready'|'needs-download'|'unknown', source, target}. */
 async function builtinPreflight(sampleText) {
-  const target = Core.resolveTarget(state.settings, browserLang()).code;
+  const target = Core.normalizeLangTag(Core.resolveTarget(state.settings, browserLang()).code);
   const done = (o) => { state.packStatus = o; updateSummary(); return o; };
   if (!target) return done({ state: 'unknown', source: '', target });
   if (state.builtinReady.has(pairKey('*', target))) {
@@ -1744,6 +1818,13 @@ async function translateItemInner(item, btn, engineOverride, opts = {}) {
     if (!opts.quiet) toast(t('translation.noContent'));
     return { ok: false, error: t('translation.noContent') };
   }
+  // Emoji / punctuation / numbers only (a 👍 comment): nothing to
+  // translate. Skip silently — no box, no error, never sent anywhere.
+  const titleHasLetters = item.kind === 'post' && Core.hasLetters(item.title);
+  const bodyHasLetters = Core.hasLetters(body);
+  if (!titleHasLetters && !bodyHasLetters) {
+    return { ok: true, skipped: true };
+  }
 
   const requestedEngine = engineOverride || state.settings.engine || 'auto';
   const target = Core.resolveTarget(state.settings, browserLang());
@@ -1751,16 +1832,16 @@ async function translateItemInner(item, btn, engineOverride, opts = {}) {
   if (item.trBoxes) item.trBoxes.forEach(removeUI);
   removeHostsFor(item, ['tr-title', 'tr-body']); // no stacked duplicates
   let titleBox = null;
-  if (item.kind === 'post' && item.title) {
+  if (titleHasLetters) {
     titleBox = makeTrBox('title');
     tagHost(titleBox.host, item, 'tr-title');
     placeTitleBox(item, titleBox.host); // below the English title
     titleBox.text.textContent = t('translation.translating');
   }
-  let bodyBox = body ? makeTrBox(item.kind === 'comment' ? 'comment' : 'body') : null;
+  let bodyBox = bodyHasLetters ? makeTrBox(item.kind === 'comment' ? 'comment' : 'body') : null;
   if (bodyBox) {
     tagHost(bodyBox.host, item, 'tr-body');
-    if (item.generic) placeGenericHost(item, bodyBox.host, 'tr-body');
+    if (item.generic || isSearchPath()) placeGenericHost(item, bodyBox.host, 'tr-body');
     else insertBelow(item.bodyEl, bodyBox.host, item.el,
       item.kind === 'post' ? 'text-body' : 'comment'); // below the body
     bodyBox.text.textContent = t('translation.translating');
@@ -1779,10 +1860,19 @@ async function translateItemInner(item, btn, engineOverride, opts = {}) {
     item.engineUsed = usedEngine;
     item.cache[key] = { ...result, engineUsed: usedEngine };
     item.cache[Core.cacheKey(usedEngine, state.settings.sourceLang, target)] = { ...result, engineUsed: usedEngine };
+    // Translation came back identical to the original (short title the
+    // engine left alone, already-target text): showing it in a
+    // "标题 · 内置" box reads as a bug. Drop that part, mark skipped.
+    const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const titleUnchanged = item.kind === 'post' && !!norm(result.title) &&
+      norm(result.title) === norm(item.title);
+    const bodyUnchanged = !!norm(result.body) && norm(result.body) === norm(body);
+    if (titleUnchanged) result = { ...result, title: '' };
+    if (bodyUnchanged) result = { ...result, body: '' };
     if (item.kind === 'post') {
       item.translationTitle = result.title;
       item.translation = result.body;
-      if (titleBox) titleBox.text.textContent = result.title || item.title;
+      if (titleBox) titleBox.text.textContent = result.title;
       if (bodyBox) bodyBox.text.textContent = result.body;
     } else {
       item.translation = result.body;
@@ -1819,12 +1909,13 @@ async function translateItemInner(item, btn, engineOverride, opts = {}) {
     }
     const relink = lastBox?.querySelector('.pl-relink');
     if (relink) relink.textContent = t(usedEngine === 'builtin' ? 'translation.retranslateAi' : 'translation.retranslateBuiltin');
-    btn.textContent = t('actions.hideTranslation');
     const parts = (result.title?.trim() ? 1 : 0) + (result.body?.trim() ? 1 : 0);
-    setLastStatus(t('panel.translatedPartsStatus', {
+    btn.textContent = parts ? t('actions.hideTranslation') : t('actions.translate');
+    setLastStatus(parts ? t('panel.translatedPartsStatus', {
       engine: t(usedEngine === 'builtin' ? 'translation.engineBuiltin' : 'translation.engineAi'),
       parts,
-    }));
+    }) : t('panel.alreadyTargetStatus', { total: 1 }));
+    dedupeHosts(); // twin-item duplicate boxes: keep one per card
     applyMode();
     syncCollectionFromItem(item);
   };
@@ -1940,6 +2031,15 @@ async function translateItemInner(item, btn, engineOverride, opts = {}) {
       item.trBoxes = [];
       btn.textContent = t('actions.translate');
       return { ok: false, cancelled: true, skipped: true };
+    }
+    // Unsupported language pair (or built-in unavailable) during
+    // auto-translate: skip this item silently, no error box per item.
+    // A manual click (not quiet) still gets the hint box below.
+    if (opts.quiet && (e.code === 'unsupported-pair' || e.code === 'unavailable')) {
+      for (const b of [titleBox, bodyBox]) if (b) removeUI(b.box);
+      item.trBoxes = [];
+      btn.textContent = t('actions.translate');
+      return { ok: true, skipped: true };
     }
     const msg = t('translation.failed', { error: e.message });
     setLastStatus(msg);
@@ -2065,7 +2165,7 @@ function attachToolbar(item) {
   // cards without a body container get it after the title assigned to
   // the text-body slot. Detail/comment: under the body.
   const bodyContainer = item.feed && !item.generic ? bodyContainerOf(item) : null;
-  if (item.generic) {
+  if (item.generic || isSearchPath()) {
     placeGenericHost(item, host, 'bar');
   } else if (bodyContainer) {
     host.removeAttribute('slot');
@@ -3505,6 +3605,38 @@ function loadedMarkdown() {
     t('copy.source'))).join('\n---\n\n');
 }
 
+/* Collapsed comment: Reddit hides the body but our bar/translation
+   hosts can sit outside the hidden area and stay visible, overlapping
+   the thread line. Hide every host of the item while its body is
+   hidden; expanding restores them. Hidden text is never extracted. */
+function commentCollapsed(item) {
+  const b = item.bodyEl;
+  if (!b || !b.isConnected) return true;
+  // Translation-only mode hides the original ourselves (plPrev*): that
+  // is not a collapse unless an ancestor container is hidden too.
+  let n = b.parentElement;
+  while (n) {
+    if (n.hidden || getComputedStyle(n).display === 'none') return true;
+    if (n === item.el) break;
+    n = n.parentElement;
+  }
+  const hiddenByUs = b.dataset.plPrevDisplay !== undefined ||
+    b.dataset.plPrevFont !== undefined;
+  return !hiddenByUs && !isVisible(b);
+}
+function setItemHostsHidden(item, hidden) {
+  document.querySelectorAll('.pl-host[data-pl-item="' + item.id + '"]')
+    .forEach((h) => {
+      if (hidden) {
+        h.dataset.plCollapsedHide = '1';
+        h.style.display = 'none';
+      } else if (h.dataset.plCollapsedHide) {
+        delete h.dataset.plCollapsedHide;
+        h.style.display = 'block';
+      }
+    });
+}
+
 /* ---------- Scanning: only attach buttons to rendered, visible items.
    Returns items that just got buttons (newly loaded/expanded content),
    which is what auto-translate and the live summary feed on. ---------- */
@@ -3530,7 +3662,11 @@ function scan() {
       if (!isVisible(el)) continue;
       const item = registerItem(el, kind, entry.opts);
       const body = readBody(item);
-      if (kind === 'comment' && !body) continue; // collapsed/hidden: not counted
+      if (kind === 'comment' && !body) {
+        if (commentCollapsed(item)) setItemHostsHidden(item, true);
+        continue; // collapsed/hidden: not counted, never extracted
+      }
+      if (kind === 'comment') setItemHostsHidden(item, false); // expanded: restore
       if (kind === 'post' && !item.title && !body) continue;
       // One bar per content block: if another item already owns this
       // body/title element, this entry is a duplicate discovery.
@@ -3558,6 +3694,12 @@ function scan() {
         fresh.push(item);
       }
     } catch { /* skip this card, keep scanning the rest */ }
+  }
+  // Collapsed comments that discovery no longer returns (generic
+  // surfaces): their hosts must not linger visible either.
+  for (const item of state.items.values()) {
+    if (item.kind !== 'comment' || !item.el?.isConnected || item.busy) continue;
+    if (!readBody(item) && commentCollapsed(item)) setItemHostsHidden(item, true);
   }
   if (!state.settings.showButtons) {
     for (const item of state.items.values()) { removeUI(item.bar); item.bar = null; }

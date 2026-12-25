@@ -6,9 +6,11 @@
 'use strict';
 
 /* Errors travel as i18n keys; the background worker localizes them. */
-function unavailable(errorKey, errorVars) {
-  return { ok: false, code: 'unavailable', errorKey, errorVars };
+function unavailable(errorKey, errorVars, code) {
+  return { ok: false, code: code || 'unavailable', errorKey, errorVars };
 }
+const normLang = (tag) => self.PostLingoCore
+  ? self.PostLingoCore.normalizeLangTag(tag) : String(tag || '');
 
 async function detectLanguage(text) {
   if (typeof LanguageDetector === 'undefined') return '';
@@ -29,9 +31,10 @@ async function availabilityOf(sourceLanguage, targetLanguage, sampleText) {
   if (typeof Translator === 'undefined') {
     return { ok: true, status: 'unsupported', errorKey: 'errors.builtinUnsupported', targetLanguage };
   }
-  let source = sourceLanguage;
+  let source = normLang(sourceLanguage);
+  targetLanguage = normLang(targetLanguage);
   if ((!source || source === 'auto') && sampleText) {
-    source = await detectLanguage(sampleText);
+    source = normLang(await detectLanguage(sampleText));
   }
   if (!source || source === 'auto') {
     return { ok: true, status: 'unknown-source', errorKey: 'errors.builtinUnknownSource', targetLanguage };
@@ -51,13 +54,13 @@ async function translateBuiltin(payload, reportProgress) {
   if (typeof Translator === 'undefined') {
     return unavailable('errors.builtinUnsupported');
   }
-  const targetLanguage = payload.targetCode;
+  const targetLanguage = normLang(payload.targetCode);
   if (!targetLanguage) {
     return unavailable('errors.builtinNeedsCode');
   }
-  let sourceLanguage = payload.sourceLang;
+  let sourceLanguage = normLang(payload.sourceLang);
   if (!sourceLanguage || sourceLanguage === 'auto') {
-    sourceLanguage = await detectLanguage(payload.text);
+    sourceLanguage = normLang(await detectLanguage(payload.text));
     if (!sourceLanguage) {
       return unavailable('errors.builtinDetectFailed');
     }
@@ -70,10 +73,10 @@ async function translateBuiltin(payload, reportProgress) {
     status = await Translator.availability({ sourceLanguage, targetLanguage });
   } catch {
     return unavailable('errors.builtinPairUnsupportedDetail',
-      { source: sourceLanguage, target: targetLanguage });
+      { source: sourceLanguage, target: targetLanguage }, 'unsupported-pair');
   }
   if (status === 'unavailable') {
-    return unavailable('errors.builtinPairUnsupported', { source: sourceLanguage, target: targetLanguage });
+    return unavailable('errors.builtinPairUnsupported', { source: sourceLanguage, target: targetLanguage }, 'unsupported-pair');
   }
   /* User activation does NOT propagate to this offscreen document, so
      Translator.create() here throws "Requires a user gesture..." while the

@@ -12,9 +12,14 @@
    border:1px solid #2a3136;border-radius:12px;padding:14px 16px;margin:0 0 12px}
  .thumb{background:#26303a;border-radius:8px;min-height:84px}
  .search-card a{color:#e5e7eb;font-size:16px;font-weight:600;text-decoration:none}
+ .search-shreddit{display:grid;grid-template-columns:180px 1fr;gap:14px}
+ .search-shreddit a{color:#e5e7eb;font-size:16px;font-weight:600;text-decoration:none}
 </style></head><body><div class="wrap" id="wrap"></div>
 <script>
 const shot = new URLSearchParams(location.search).get('shot');
+if (shot === 'search' || shot === 'searchdup') {
+  history.replaceState(null, '', '/search/?shot=' + shot);
+}
 const wrap = document.getElementById('wrap');
 if (shot === 'search') {
   wrap.innerHTML = [1,2,3].map((i) => `
@@ -26,12 +31,57 @@ if (shot === 'search') {
        <div class="meta">2 票 · 6 条评论</div>
      </div>
    </article>`).join('');
+} else if (shot === 'searchdup') {
+  // User screenshot: TWO duplicate 标题·内置 boxes in the LEFT column,
+  // both showing the untranslated English title, bar below them left.
+  wrap.innerHTML = `
+   <article class="search-card post-card" id="dup-card">
+     <div class="thumb"></div>
+     <div class="content">
+       <div class="meta">r/youtube · 13小时</div>
+       <a href="/r/youtube/comments/dup1/news_removed/">News removed from YouTube</a>
+       <div class="meta">43 票 · 17 条评论</div>
+     </div>
+   </article>
+   <shreddit-post class="search-shreddit" id="shreddit-card"
+     post-title="Why does verification keep resetting my channel features"
+     author="op" subreddit-name="youtube" permalink="/r/youtube/comments/dup2/verification/">
+     <div class="thumb"></div>
+     <div class="content">
+       <div class="meta">r/youtube · 5小时</div>
+       <a href="/r/youtube/comments/dup2/verification/">Why does verification keep resetting my channel features</a>
+       <div class="meta">16 票 · 12 条评论</div>
+     </div>
+     <div slot="text-body" style="grid-column:1;min-height:40px"></div>
+   </shreddit-post>`;
+  // Stale duplicate title boxes from a previous content-script instance
+  // (unknown item id), sitting in the left column like the screenshot.
+  const dupCard = document.getElementById('dup-card');
+  for (let i = 0; i < 2; i++) {
+    const h = document.createElement('div');
+    h.className = 'pl-host'; h.dataset.plItem = 'i999'; h.dataset.plKind = 'tr-title';
+    h.style.cssText = 'display:block;background:#2a1a0e;border-radius:8px;padding:10px';
+    const root = h.attachShadow({ mode: 'open' });
+    root.innerHTML = '<span>标题 · 内置</span><span class="pl-tr-text">News removed from YouTube</span>';
+    dupCard.insertBefore(h, dupCard.querySelector('.content'));
+  }
+} else if (shot === 'collapsed') {
+  wrap.innerHTML = `
+   <shreddit-comment author="ISellMandarins" depth="0" score="6"
+     permalink="/r/test/comments/x/y/collapsed1/">
+     <div class="meta">u/ISellMandarins · 2年前</div>
+     <div slot="comment"><div class="md" id="t1_collapsed1-comment-rtjson-content">
+       <p>I feel you brother. I have told this story many times in this sub.</p></div></div>
+     <div class="meta">↑ 6 ↓ 回复 奖励 共享</div>
+   </shreddit-comment>`;
 } else if (shot === 'mixed') {
   const texts = ['English reply one about the appeal process.',
     'Hola, esto es una respuesta en espanol sobre la verificacion.',
     'English reply two after the Spanish one must still translate.',
     'Hola de nuevo, otra respuesta en espanol que espera el paquete.',
-    'English reply three at the very end of the thread here.'];
+    'English reply three at the very end of the thread here.',
+    '👍',
+    '这是一条中文评论，不应该出现错误框。'];
   wrap.innerHTML = texts.map((tx, i) => `
    <shreddit-comment author="user_${i}" depth="0" score="1" permalink="/r/test/comments/x/y/m${i}/">
      <div class="meta">u/user_${i}</div>
@@ -84,6 +134,12 @@ window.chrome = {
             listeners.forEach((fn) => fn({ type: 'cancelled', id: msg.id })); return; }
           if (msg.type !== 'ai') return;
           window.__log.push(msg.task + ':' + (msg.payload.text || msg.payload.title || '').slice(0, 40));
+          if ((msg.payload.text || '').includes('中文评论')) {
+            setTimeout(() => listeners.forEach((fn) => fn({ type: 'error', id: msg.id,
+              error: '内置翻译不支持 zh-Hans → zh 这个语言对', code: 'unsupported-pair',
+              sourceLanguage: 'zh-Hans', targetLanguage: 'zh' })), 40);
+            return;
+          }
           if ((msg.payload.text || '').includes('Hola') && !window.__packReady) {
             setTimeout(() => listeners.forEach((fn) => fn({ type: 'error', id: msg.id,
               error: 'needs download', code: 'needs-download',
@@ -91,8 +147,12 @@ window.chrome = {
             return;
           }
           const text = msg.task === 'translate-post'
-            ? '[[TITLE]]\n为什么验证总是重置我的频道功能\n[[BODY]]\n每隔几个月，同样的验证就会把我设置好的一切重置。'
-            : '这是译文：' + (msg.payload.text || '').slice(0, 30) + '……翻译完成。';
+            ? ((msg.payload.title || '').includes('News removed')
+              ? '[[TITLE]]\nNews removed from YouTube\n[[BODY]]\n'
+              : '[[TITLE]]\n为什么验证总是重置我的频道功能\n[[BODY]]\n每隔几个月，同样的验证就会把我设置好的一切重置。')
+            : ((msg.payload.text || '').includes('News removed')
+              ? msg.payload.text
+              : '这是译文：' + (msg.payload.text || '').slice(0, 30) + '……翻译完成。');
           const chunks = text.match(/[\s\S]{1,10}/g) || []; let i = 0;
           const tick = () => { if (cancelled) return;
             if (i < chunks.length) { listeners.forEach((fn) => fn({ type: 'delta', id: msg.id, delta: chunks[i++] }));
@@ -125,7 +185,8 @@ const deepAll = (root, sel) => { const out = [];
     const bar = deepAll(document, '.pl-top-progress.pl-on')[0];
     if (bar) { sawProgress = true; progressText = bar.textContent.trim(); }
     const trs = deepAll(document, '.pl-tr-text').filter((e) => e.textContent.includes('译文') || e.textContent.includes('为什么验证'));
-    const want = shot === 'search' || shot === 'mixed' ? 3 : 5;
+    const want = shot === 'search' || shot === 'mixed' ? 3
+      : shot === 'searchdup' || shot === 'collapsed' ? 1 : 5;
     if (trs.length >= want) break;
     await wait(80);
   }
@@ -133,7 +194,30 @@ const deepAll = (root, sel) => { const out = [];
   checks.sawProgress = sawProgress;
   checks.progressText = progressText;
   checks.progressHiddenAfter = !deepAll(document, '.pl-top-progress.pl-on').length;
-  if (shot === 'mixed') {
+  if (shot === 'collapsed') {
+    const comment = document.querySelector('shreddit-comment');
+    const hosts = () => [...comment.querySelectorAll('.pl-host')];
+    checks.translatedBefore = deepAll(document, '.pl-tr-text')
+      .filter((e) => e.textContent.includes('译文')).length;
+    checks.hostsBefore = hosts().map((h) => h.dataset.plKind + ':' + h.style.display);
+    // Collapse: body hidden, our hosts sit outside the hidden node.
+    document.getElementById('t1_collapsed1-comment-rtjson-content').style.display = 'none';
+    await wait(1500); // MutationObserver -> debounced scan
+    checks.hostsWhileCollapsed = hosts().map((h) =>
+      h.dataset.plKind + ':' + getComputedStyle(h).display);
+    checks.visibleWhileCollapsed = hosts()
+      .filter((h) => h.getClientRects().length > 0).length;
+    // Expand again: UI restored, translation still there.
+    document.getElementById('t1_collapsed1-comment-rtjson-content').style.display = '';
+    await wait(1500);
+    checks.hostsAfterExpand = hosts().map((h) =>
+      h.dataset.plKind + ':' + getComputedStyle(h).display);
+    checks.translatedAfter = deepAll(document, '.pl-tr-text')
+      .filter((e) => e.textContent.includes('译文')).length;
+    const body = document.getElementById('t1_collapsed1-comment-rtjson-content');
+    checks.hostLeftGaps = hosts().map((h) => Math.round(
+      h.getBoundingClientRect().left - body.getBoundingClientRect().left));
+  } else if (shot === 'mixed') {
     checks.enTranslatedBeforePack = deepAll(document, '.pl-tr-text')
       .filter((e) => e.textContent.includes('English reply')).length;
     checks.packCards = deepAll(document, '.pl-dlcard').length;
@@ -146,7 +230,31 @@ const deepAll = (root, sel) => { const out = [];
         deepAll(document, '.pl-tr-text').filter((e) => e.textContent.includes('Hola')).length < 2) await wait(80);
     checks.esTranslatedAfterPack = deepAll(document, '.pl-tr-text')
       .filter((e) => e.textContent.includes('Hola')).length;
+    checks.errorBoxes = deepAll(document, '.pl-err').length;
+    checks.emojiSent = window.__log.some((l) => l.includes('👍'));
+    checks.emojiBoxes = deepAll(document, '.pl-tr-text')
+      .filter((e) => e.textContent.includes('👍')).length;
     checks.log = window.__log;
+  } else if (shot === 'searchdup') {
+    const dup = document.getElementById('dup-card');
+    const shr = document.getElementById('shreddit-card');
+    checks.staleHostsGone = document.querySelectorAll('.pl-host[data-pl-item="i999"]').length === 0;
+    checks.unchangedTitleBoxes = deepAll(dup, '.pl-tr-text')
+      .filter((e) => e.textContent.includes('News removed')).length;
+    checks.dupTitleHosts = dup.querySelectorAll('.pl-host[data-pl-kind="tr-title"]').length;
+    const geo = (card, kind) => {
+      const h = card.querySelector('.pl-host[data-pl-kind="' + kind + '"]');
+      if (!h) return 'missing';
+      const r = h.getBoundingClientRect(), c = card.getBoundingClientRect();
+      const content = card.querySelector('.content').getBoundingClientRect();
+      return { count: card.querySelectorAll('.pl-host[data-pl-kind="' + kind + '"]').length,
+        fullWidth: r.width > c.width * 0.8, leftGap: Math.round(r.left - c.left),
+        belowContent: r.top >= content.bottom - 2 };
+    };
+    checks.dupBar = geo(dup, 'bar');
+    checks.shrTitle = geo(shr, 'tr-title');
+    checks.shrBar = geo(shr, 'bar');
+    checks.shrTitleText = deepAll(shr, '.pl-tr-text').map((e) => e.textContent);
   } else if (shot === 'search') {
     const cards = [...document.querySelectorAll('.search-card')];
     checks.cards = cards.length;

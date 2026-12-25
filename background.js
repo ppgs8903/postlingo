@@ -212,8 +212,12 @@ async function runTranslation(task, payload, settings, onDelta, onStatus) {
       hasOwnAI: hasOwnAI(settings),
     });
   }
-  if (engine === 'builtin') throw new Error(res.error);
-  throw new Error(res.error + t('errors.configureAiHint'));
+  const err = new Error(engine === 'builtin'
+    ? res.error : res.error + t('errors.configureAiHint'));
+  err.code = res.code || '';
+  err.sourceLanguage = res.sourceLanguage || '';
+  err.targetLanguage = res.targetLanguage || '';
+  throw err;
 }
 
 chrome.runtime.onConnect.addListener((port) => {
