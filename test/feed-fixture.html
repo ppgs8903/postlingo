@@ -118,6 +118,17 @@ else if (mode === 'mixed3') document.getElementById('feed').innerHTML = `
    <div class="actions">↑ 12 · 💬 4 · Share</div></shreddit-post>`;
 window.__log=[]; window.__clipboard=[]; window.__cardClicked=false;
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#cardlink')&&!e.target.closest('.pl-host'))window.__cardClicked=true;});
+// Simulate Reddit's card navigation: capture-phase click + pointerup
+// handlers on the card that navigate unless the target looks
+// interactive. Our shadow-retargeted host div does NOT look
+// interactive, so without the window-capture guard these fire.
+window.__captureNav=false;window.__pointerNav=false;window.__auxNav=false;
+if(mode==='linkwrap'){
+ const cardLink=document.getElementById('cardlink');
+ cardLink.addEventListener('click',e=>{if(!e.target.closest('button,input,select,textarea')){window.__captureNav=true;e.preventDefault();}},true);
+ cardLink.addEventListener('pointerup',()=>{window.__pointerNav=true;},true);
+ cardLink.addEventListener('auxclick',e=>{window.__auxNav=true;e.preventDefault();},true);
+}
 Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>window.__clipboard.push(t)}});
 let n=0;
 window.chrome={
@@ -179,9 +190,36 @@ const deepAll=(root,sel)=>{const out=[];const walk=x=>{if(!x.querySelectorAll)re
    c.copied=(window.__clipboard[0]||'').includes('Wrapped card');
    deepAll(card,'.pl-pill')[2].click(); await wait(250); // + Collect
    c.collected=deepAll(card,'.pl-pill')[2].textContent.trim();
+   // Clicking the translation box itself must not navigate.
+   const trBox=deepAll(card,'.pl-tr')[0];
+   if(trBox){trBox.click(); await wait(200);}
+   c.noNavAfterBoxClick=location.pathname===before && !window.__captureNav;
+   // Middle-click (auxclick) on Collect must not open the card link.
+   deepAll(card,'.pl-pill')[2].dispatchEvent(new MouseEvent('auxclick',{bubbles:true,composed:true,button:1}));
+   await wait(150);
+   c.noAuxNav=!window.__auxNav && location.pathname===before;
+   // Pointerup on a pill must not reach the card handler.
+   deepAll(card,'.pl-pill')[2].dispatchEvent(new PointerEvent('pointerup',{bubbles:true,composed:true}));
+   await wait(150);
+   c.noPointerNav=!window.__pointerNav;
+   // Hide/show toggle via the Translate pill, still no navigation.
+   deepAll(card,'.pl-pill')[1].click(); await wait(250);
+   c.hiddenAfterToggle=deepAll(card,'.pl-tr').every(b=>b.classList.contains('pl-hide'));
+   deepAll(card,'.pl-pill')[1].click(); await wait(250);
+   c.shownAfterToggle=deepAll(card,'.pl-tr').every(b=>!b.classList.contains('pl-hide'));
+   // Keyboard activation: Enter/Space on a focused pill fires click;
+   // simulate that click + the key events, assert no card handler.
+   const collectPill=deepAll(card,'.pl-pill')[2];
+   collectPill.focus();
+   collectPill.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,composed:true}));
+   collectPill.click(); await wait(250);
+   c.keyboardCollectToggled=collectPill.textContent.trim()!==c.collected;
+   collectPill.dispatchEvent(new KeyboardEvent('keyup',{key:' ',bubbles:true,composed:true}));
+   collectPill.click(); await wait(250);
    const relink=deepAll(card,'.pl-relink')[0];
    if(relink){relink.click(); await wait(700);}
-   c.noNavFinal=location.pathname===before && !window.__cardClicked;
+   c.noCaptureNav=!window.__captureNav;
+   c.noNavFinal=location.pathname===before && !window.__cardClicked && !window.__captureNav && !window.__auxNav;
    c.hostsInAnchor=[...document.querySelectorAll('.pl-host')].filter(h=>h.closest('a[href]')).length;
    c.log=window.__log;window.__checks=c;window.__done=true;
    document.title='FIXTURE-DONE '+JSON.stringify(c);return;

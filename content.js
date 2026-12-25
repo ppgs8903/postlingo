@@ -510,13 +510,65 @@ function shadowHost(inline) {
     }
   }, true);
   host.addEventListener('click', (e) => e.stopPropagation());
-  host.addEventListener('mousedown', (e) => e.stopPropagation());
-  host.addEventListener('pointerdown', (e) => e.stopPropagation());
+  for (const type of ['mousedown', 'pointerdown', 'mouseup', 'pointerup',
+    'auxclick', 'dblclick', 'keydown', 'keyup']) {
+    host.addEventListener(type, (e) => e.stopPropagation());
+  }
   const root = host.attachShadow({ mode: 'open' });
   const st = document.createElement('style');
   st.textContent = PL_CSS;
   root.appendChild(st);
   return { host, root };
+}
+/* Card navigation guard, capture phase at window — the earliest point
+   in the event path. Reddit's card handler can run in the capture phase
+   on the card/shadow article and, seeing our retargeted host div (not a
+   button), treat the click as a card click and navigate to the detail
+   page before our host-level bubble stopPropagation ever runs. So for
+   clicks on in-page UI (bar / translation box / retranslate / inline
+   download card — hosts tagged data-pl-item; the fixed overlay panel,
+   edge button and consent card are NOT tagged and pass through):
+   swallow the original click entirely (no anchor activation, no card
+   handler in either phase), then re-dispatch it on the actual button
+   so Copy/Translate/Collect/hide/retranslate still work. The re-click
+   runs synchronously inside the real click, so transient user
+   activation (language-pack download gesture) is preserved. Clicks on
+   non-button parts (translation text) are simply swallowed — selecting
+   text still works, it starts on pointerdown which we don't block. */
+let plReclicking = false;
+function plInPageHost(e) {
+  const path = e.composedPath ? e.composedPath() : [];
+  return path.some((n) => n?.classList?.contains?.('pl-host') &&
+    n.dataset?.plItem) ? path : null;
+}
+addEventListener('click', (e) => {
+  if (plReclicking) return;
+  const path = plInPageHost(e);
+  if (!path) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const target = path.find((n) => n?.tagName === 'BUTTON' ||
+    (n?.tagName === 'A' && n.classList?.contains('pl-relink')));
+  if (target && !target.disabled) {
+    // Not target.click(): HTMLElement.click() is a no-op while a click
+    // on that element is already being dispatched (click-in-progress).
+    plReclicking = true;
+    try {
+      // composed:false keeps the re-click inside our shadow root, so
+      // it never re-enters the card's capture/bubble handlers.
+      target.dispatchEvent(new MouseEvent('click',
+        { bubbles: true, composed: false, cancelable: true, view: window }));
+    } finally { plReclicking = false; }
+  }
+}, true);
+/* Middle-click / ctrl-click on our UI must not open the wrapping card
+   link in a new tab; pointerup/mouseup card handlers likewise. */
+for (const type of ['auxclick', 'pointerup', 'mouseup']) {
+  addEventListener(type, (e) => {
+    if (!plInPageHost(e)) return;
+    if (type === 'auxclick') e.preventDefault();
+    e.stopPropagation();
+  }, true);
 }
 let overlayRoot = null;
 let overlayHost = null;
