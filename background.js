@@ -23,11 +23,8 @@ function hasOwnAI(settings) { return !!(settings.baseUrl && settings.model); }
 function validate(settings) {
   if (!settings.baseUrl) throw new Error(t('errors.noBaseUrl'));
   if (!settings.model) throw new Error(t('errors.noModel'));
-  let u;
-  try { u = new URL(settings.baseUrl); } catch { throw new Error(t('errors.badBaseUrl')); }
-  if (u.protocol !== 'https:' && u.hostname !== 'localhost' && u.hostname !== '127.0.0.1') {
-    throw new Error(t('errors.httpsRequired'));
-  }
+  const v = Core.validateBaseUrl(settings.baseUrl);
+  if (!v.ok) throw new Error(t(v.reason === 'https' ? 'errors.httpsRequired' : 'errors.badBaseUrl'));
 }
 
 async function streamChat(settings, messages, signal, onDelta) {

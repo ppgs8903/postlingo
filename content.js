@@ -2793,6 +2793,13 @@ function buildCollection() {
       requestPackDownload(source, target, () => refreshPackStatus(), panel.querySelector('.pl-set-dlslot'));
     }
     else if (act === 'save-ai' || act === 'test-ai') {
+      const v = Core.validateBaseUrl(q('.pl-set-baseurl').value.trim());
+      if (!v.ok) {
+        const status = q('.pl-set-aistatus');
+        status.textContent = t(v.reason === 'https' ? 'errors.httpsRequired' : 'errors.badBaseUrl');
+        status.className = 'pl-set-status pl-set-aistatus pl-err';
+        return;
+      }
       await saveSettings({
         provider: q('.pl-set-provider').value,
         baseUrl: q('.pl-set-baseurl').value.trim(),

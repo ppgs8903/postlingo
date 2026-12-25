@@ -24,7 +24,7 @@ table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14.5px}th,td{b
 <h2>Where text goes</h2>
 <p>If you use Chrome's built-in translator, translation happens on your device. If you configure your own AI provider, the text you choose to translate, polish, or turn into an image is sent only to the endpoint you configured, and only when you act (or when auto-translate you enabled runs on visible content). PostLingo has no server of its own.</p>
 <h2>Your API key</h2>
-<p>Your AI API key is stored only in <code>chrome.storage.local</code> on your device. It is never synced, never sent to PostLingo, and is sent only to your configured AI endpoint as its credential. You can clear it in Settings at any time.</p>
+<p>Your AI API key is stored only in <code>chrome.storage.local</code> on your device. It is never synced, never sent to PostLingo, and is sent only to your configured AI endpoint as its credential. You can remove it at any time by emptying the API Key field in Settings and saving, or by uninstalling the extension.</p>
 <h2>What is stored locally</h2>
 <p>Settings (languages, engine, display mode), your collection, and panel position are stored locally in your browser. Nothing is uploaded to us.</p>
 <h2>No telemetry</h2>
@@ -33,7 +33,7 @@ table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14.5px}th,td{b
 <table>
 <tr><th>Data</th><th>Why</th><th>Where it goes</th><th>How long</th></tr>
 <tr><td>Visible post/reply text on Reddit pages you open</td><td>To translate it in place, and to save items you collect for later reading</td><td>Stays on your device with the built-in translator. If you configure your own AI service, only to the endpoint you configured</td><td>Translation is not retained by us. Collected items stay in your browser until you remove them</td></tr>
-<tr><td>Your AI API key (only if you add one)</td><td>To authenticate to your own AI endpoint</td><td>Stored only in <code>chrome.storage.local</code>; sent only to your endpoint as its credential</td><td>Until you clear it in Settings or uninstall</td></tr>
+<tr><td>Your AI API key (only if you add one)</td><td>To authenticate to your own AI endpoint</td><td>Stored only in <code>chrome.storage.local</code>; sent only to your endpoint as its credential</td><td>Until you empty the API Key field and save, or uninstall</td></tr>
 <tr><td>Settings and panel position</td><td>To remember your languages, engine, and layout</td><td>Local browser storage only</td><td>Until you change them or uninstall</td></tr>
 <tr><td>Analytics / telemetry / advertising identifiers</td><td>—</td><td>Not collected. There is no analytics code in the extension</td><td>—</td></tr>
 </table>
@@ -42,7 +42,7 @@ table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14.5px}th,td{b
 <h2>Consent before anything runs</h2>
 <p>On first run, PostLingo shows a plain-language data disclosure inside the extension and stays inactive until you agree. If you decline, nothing is read, translated, or collected. Auto-translate only runs after you have agreed, and you can turn it off at any time.</p>
 <h2>Retention and deletion</h2>
-<p>Everything PostLingo stores lives in your browser's local extension storage. You can delete it at any time: clear your API key in Settings, remove items or clear the whole collection in the Collection tab, or uninstall the extension, which removes all of its local data. Because PostLingo has no server and no accounts, there is no copy on our side to request deletion of. Text you sent to your own AI provider is governed by that provider's privacy policy.</p>
+<p>Everything PostLingo stores lives in your browser's local extension storage. You can delete it at any time: empty the API Key field in Settings and save, remove items or clear the whole collection in the Collection tab, or uninstall the extension, which removes all of its local data. Because PostLingo has no server and no accounts, there is no copy on our side to request deletion of. Text you sent to your own AI provider is governed by that provider's privacy policy.</p>
 <h2>Chrome Web Store Limited Use</h2>
 <p>PostLingo's use of information received from Google APIs will adhere to the <a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use">Chrome Web Store User Data Policy</a>, including the Limited Use requirements. Data handled by PostLingo is used only to provide the extension's single purpose — reading and translating Reddit posts in your browser. It is never sold, never transferred to advertising platforms or data brokers, never used for personalized advertising or creditworthiness, and never read by humans except with your explicit consent or as required for security or law.</p>
 <h2>Contact</h2>

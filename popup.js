@@ -249,6 +249,11 @@ function collect() {
 
 async function save(statusEl) {
   collect();
+  const v = Core.validateBaseUrl(settings.baseUrl);
+  if (!v.ok) {
+    setStatus(statusEl, t(v.reason === 'https' ? 'errors.httpsRequired' : 'errors.badBaseUrl'), false);
+    return false;
+  }
   const pattern = Core.originPattern(settings.baseUrl);
   if (pattern && chrome.permissions) {
     try {
@@ -261,6 +266,7 @@ async function save(statusEl) {
   await chrome.storage.local.set({ settings });
   setStatus(statusEl, t('settings.saved'), true);
   showToast(t('settings.saved'));
+  return true;
 }
 
 function setStatus(el, text, ok) {
@@ -326,14 +332,8 @@ $('savePolish').onclick = () => save($('polishStatus'));
 for (const id of ['sourceLang', 'targetLang', 'showButtons', 'showSelection', 'autoTranslate', 'templateStyle', 'templateRatio']) {
   $(id).addEventListener('change', async () => { collect(); await chrome.storage.local.set({ settings }); checkBuiltin(); });
 }
-$('clearKey').onclick = async () => {
-  $('apiKey').value = '';
-  collect();
-  await chrome.storage.local.set({ settings });
-  setStatus($('aiStatus'), t('settings.keyCleared'), true);
-};
 $('testBtn').onclick = async () => {
-  await save($('aiStatus'));
+  if (!(await save($('aiStatus')))) return;
   setStatus($('aiStatus'), t('settings.testing'), true);
   chrome.runtime.sendMessage({ type: 'postlingo-test' }, (res) => {
     if (chrome.runtime.lastError) setStatus($('aiStatus'), chrome.runtime.lastError.message, false);

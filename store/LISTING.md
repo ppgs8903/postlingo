@@ -154,9 +154,20 @@ Test steps:
    Translate (translate page, display mode, auto-translate toggle),
    Collection (personal read-later list, local only), Settings (interface
    language en/zh/ja, target language, engine, optional own-AI config).
-5. Optional own-AI: in Settings, enter any OpenAI-compatible base URL,
-   model, and key, then "Test connection". Chrome will ask for permission
-   to that single origin. Without this step, nothing ever leaves the device.
+5. Optional own-AI (bring your own endpoint): PostLingo has no AI server
+   of its own. In Settings the user may enter their own OpenAI-compatible
+   base URL, model, and API key, then "Save"/"Test connection". The base
+   URL is validated before saving: https only, except http://localhost or
+   http://127.0.0.1 for a local Ollama server; every other scheme/host
+   combination is rejected with an error and nothing is saved or requested.
+   Chrome then asks for optional host permission for that exact origin
+   only (e.g. https://api.example.com/*) — never a wildcard grant beyond
+   the origin the user typed, and nothing is granted by default. The
+   endpoint response is parsed as JSON/SSE text and displayed as plain
+   text; it is never executed (no eval, no remote code, no remote
+   rules/config). The API key is stored only in chrome.storage.local,
+   shown masked, and sent only to that endpoint as its credential.
+   Without this optional step, nothing ever leaves the device.
 6. Ads/promoted posts, private messages, compose, and account pages are
    never touched. Collapsed/hidden/spoiler text is never read.
 

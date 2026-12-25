@@ -128,7 +128,7 @@ Unzip, open `chrome://extensions`, enable **Developer mode**, click **Load unpac
     permission for that AI domain; Test connection hits `/models` and
     costs nothing), polish prompt, image template, theme
     (system/light/dark, panel follows). The API key stays in this browser
-    (`storage.local`, never synced) and can be cleared in one click.
+    (`storage.local`, never synced).
     Translation alone needs no AI configuration; polish and AI picking do.
 
 ## Privacy and red lines (design constraints)

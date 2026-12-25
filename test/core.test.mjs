@@ -12,6 +12,20 @@ assert.equal(Core.normalizeEndpoint('https://api.example.com/v1/', 'chat'), 'htt
 assert.equal(Core.normalizeEndpoint('https://api.example.com/v1/chat/completions', 'models'), 'https://api.example.com/v1/models');
 assert.equal(Core.originPattern('https://api.example.com/v1'), 'https://api.example.com/*');
 assert.equal(Core.originPattern('not a url'), '');
+// BYO endpoint policy: https only, http loopback only, rest rejected
+assert.equal(Core.validateBaseUrl('').ok, true);
+assert.equal(Core.validateBaseUrl('https://api.example.com/v1').ok, true);
+assert.equal(Core.validateBaseUrl('http://localhost:11434/v1').ok, true);
+assert.equal(Core.validateBaseUrl('http://127.0.0.1:11434/v1').ok, true);
+for (const bad of ['http://api.example.com/v1', 'http://192.168.1.5:11434/v1',
+  'ftp://localhost/v1', 'ws://localhost/v1', 'file:///etc/passwd',
+  'javascript:alert(1)', 'data:text/plain,x', 'https://user:pass@api.example.com/v1',
+  'api.example.com/v1', '//api.example.com/v1']) {
+  assert.equal(Core.validateBaseUrl(bad).ok, false, bad);
+  assert.equal(Core.originPattern(bad), '', bad);
+}
+assert.equal(Core.originPattern('http://localhost:11434/v1'), 'http://localhost:11434/*');
+assert.equal(Core.originPattern('https://api.example.com:8443/v1'), 'https://api.example.com:8443/*');
 
 // SSE parsing
 assert.deepEqual(Core.parseSSELine('data: {"choices":[{"delta":{"content":"你好"}}]}'), { delta: '你好' });
