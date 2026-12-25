@@ -672,7 +672,6 @@ function showConsentCard() {
     hideConsentCard();
     // Agreeing only dismisses the card and starts translating — it must
     // never open the panel (and never land on Settings).
-    state.view = 'translate';
     if (state.panelMode === 'expanded') collapseCollection();
     scan(); refreshCollectButtons(); updateEdgeTab();
     if (state.settings.autoTranslate) translatePage({ silent: true });
@@ -1595,7 +1594,15 @@ function showDownloadCard(hostEl, info, retryFn, useAiFn) {
 }
 
 async function translateItem(item, btn, engineOverride, opts = {}) {
-  if (item.busy) { item.busy.cancel(); return { ok: false, busy: true }; }
+  // Only an explicit user click on the item's own pill (labelled Cancel
+  // while busy) cancels. Programmatic callers — auto-translate queue,
+  // Translate page, language/engine re-translate, rescan restore — must
+  // never cancel an in-flight translation: that sprayed a per-item
+  // "已取消翻译" box across the feed. They skip; the in-flight call lands.
+  if (item.busy) {
+    if (opts.userCancel) item.busy.cancel();
+    return { ok: false, busy: true, skipped: true };
+  }
   if (item.starting) return { ok: false, busy: true };
   item.starting = true;
   try { return await translateItemInner(item, btn, engineOverride, opts); }
@@ -1800,11 +1807,20 @@ async function translateItemInner(item, btn, engineOverride, opts = {}) {
     if (e.code === 'needs-download') {
       return showCard({ source: e.sourceLanguage, target: e.targetLanguage });
     }
-    const msg = e.code === 'cancelled' ? t('translation.cancelled') : t('translation.failed', { error: e.message });
+    if (e.code === 'cancelled') {
+      // Cancellation is silent per item: drop the placeholder boxes, no
+      // error text, no toast, no status spam. A page-run cancel sets ONE
+      // aggregated status in translatePageWithEngine.
+      for (const b of [titleBox, bodyBox]) if (b) removeUI(b.box);
+      item.trBoxes = [];
+      btn.textContent = t('actions.translate');
+      return { ok: false, cancelled: true, skipped: true };
+    }
+    const msg = t('translation.failed', { error: e.message });
     setLastStatus(msg);
     for (const b of [titleBox, bodyBox]) if (b) { b.box.classList.add('pl-err'); b.text.textContent = msg; }
     btn.textContent = oldLabel;
-    if (e.code !== 'cancelled' && !opts.quiet) toast(msg, 4200);
+    if (!opts.quiet) toast(msg, 4200);
     return { ok: false, error: msg };
   } finally {
     item.busy = null;
@@ -1913,7 +1929,7 @@ function attachToolbar(item) {
     item.translation || item.translationTitle
       ? (item.trHidden ? t('actions.showTranslation') : t('actions.hideTranslation'))
       : t('actions.translate'),
-    (b) => translateItem(item, b));
+    (b) => translateItem(item, b, undefined, { userCancel: true }));
   bar.appendChild(item.translateBtn);
   item.collectBtn = pill(isCollected(item) ? t('actions.collected') : t('actions.collect'), () => toggleCollect(item));
   if (isCollected(item)) item.collectBtn.classList.add('pl-on');
@@ -2020,7 +2036,7 @@ function openCollection(view) {
     applyRect(rect);
   }
   renderCollection();
-  showView(view || 'translate');
+  showView(view || state.view || 'translate');
   updateEdgeTab();
   persistCollectionState();
 }
@@ -2181,13 +2197,13 @@ function updateEdgeTab() {
       e.preventDefault();
       suppressTabClickAt = Date.now();
       closeLangMenu();
-      openCollection('translate');
+      openCollection();
     });
     collectionTab.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
       suppressTabClickAt = Date.now();
-      if (e.shiftKey) { closeLangMenu(); openCollection('translate'); }
+      if (e.shiftKey) { closeLangMenu(); openCollection(); }
       else openLangMenu();
     });
     collectionTab.addEventListener('pointerdown', (e) => {
@@ -2202,7 +2218,7 @@ function updateEdgeTab() {
         longPressed = true;
         suppressTabClickAt = Date.now();
         closeLangMenu();
-        openCollection('translate');
+        openCollection();
       }, 600);
       const move = (ev) => {
         if (!moved && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 4) return;
@@ -2288,7 +2304,7 @@ function showView(name) {
     : t('panel.title', { total: state.collection.length });
   if (state.view === 'polish') syncPolishedResult();
   if (state.view === 'settings') { renderSettings(); refreshPackStatus(); }
-  if (state.view === 'translate') { scan(); refreshPackStatus(); }
+  if (state.view === 'translate') { renderEngineSegs(); scan(); refreshPackStatus(); }
   updateSummary();
   persistCollectionState();
 }
@@ -2316,6 +2332,14 @@ function presetLabel(key) {
   return Core.PRESETS[key].label;
 }
 
+/* Engine choice lives at the top of the Translate tab (and mirrored in
+   Settings); keep every copy's selected state in sync. */
+function renderEngineSegs() {
+  if (!panel) return;
+  panel.querySelectorAll('.pl-set-engine button').forEach((b) =>
+    b.classList.toggle('pl-on', b.dataset.engine === (state.settings.engine || 'auto')));
+}
+
 /* Fill the in-panel Settings view from current settings. */
 function renderSettings() {
   if (!panel) return;
@@ -2331,8 +2355,7 @@ function renderSettings() {
   source.innerHTML = '<option value="auto">' + t('translateTab.autoDetect') + '</option>' +
     Core.LANG_PRESETS.map((l) => `<option value="${l.code}">${l.name} (${l.code})</option>`).join('');
   source.value = s.sourceLang || 'auto';
-  panel.querySelectorAll('.pl-set-engine button').forEach((b) =>
-    b.classList.toggle('pl-on', b.dataset.engine === (s.engine || 'auto')));
+  renderEngineSegs();
   // Language-pack status/download only for built-in/auto, not My AI.
   const packBlock = q('.pl-pack-block');
   if (packBlock) packBlock.style.display = s.engine === 'own' ? 'none' : '';
@@ -2546,7 +2569,7 @@ async function translatePageWithEngine(engineOverride, preItems) {
     const res = await translateItem(item, item.translateBtn || btn, engineOverride,
       { force: true, quiet: true });
     if (res?.needsDownload) { needsDownload = true; break; }
-    if (!res?.ok && !res?.skipped) { failures++; lastError = res?.error || lastError; }
+    if (!res?.ok && !res?.skipped && !res?.busy && !res?.cancelled) { failures++; lastError = res?.error || lastError; }
     run.done++;
     render();
   }
@@ -2592,6 +2615,12 @@ function buildCollection() {
     <div class="pl-pn-panes">
       <section class="pl-pn-view" data-view="translate">
         <div class="pl-translate-top">
+          <div class="pl-set-field"><span>${t('translateTab.engine')}</span>
+            <div class="pl-seg pl-set-engine pl-translate-engine">
+              <button data-engine="auto">${t('translateTab.engineAuto')}</button>
+              <button data-engine="builtin">${t('translateTab.engineBuiltin')}</button>
+              <button data-engine="own">${t('translateTab.engineOwn')}</button>
+            </div></div>
           <button class="pl-btn pl-primary" data-act="translate-page">${t('panel.translatePage')}</button>
           <div class="pl-seg pl-translate-mode" role="group" aria-label="${t('settings.displayMode')}">
             <button data-mode="orig">${t('mode.original')}</button>
@@ -2751,7 +2780,7 @@ function buildCollection() {
     refreshPackStatus();
   });
   panel.querySelectorAll('.pl-set-engine button').forEach((b) => {
-    b.onclick = () => { saveSettings({ engine: b.dataset.engine }); renderSettings(); };
+    b.onclick = () => { saveSettings({ engine: b.dataset.engine }); renderEngineSegs(); renderSettings(); };
   });
   panel.querySelectorAll('.pl-translate-mode button').forEach((b) => {
     b.onclick = () => {
@@ -2846,7 +2875,7 @@ function buildCollection() {
   head.addEventListener('dblclick', (e) => {
     if (e.target.closest('button')) return;
     if (state.panelMode === 'expanded') collapseCollection();
-    else openCollection('translate');
+    else openCollection();
   });
   head.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button')) return;
@@ -2867,7 +2896,7 @@ function buildCollection() {
       removeEventListener('pointerup', up);
       panel.classList.remove('pl-dragging');
       if (!moved) {
-        if (state.panelMode === 'tucked') openCollection('translate'); // click strip restores
+        if (state.panelMode === 'tucked') openCollection(); // click strip restores
         return;
       }
       if (state.panelMode === 'tucked') {
@@ -3452,7 +3481,7 @@ function queueAutoTranslate(items) {
           state.pendingRetries.push(() => queueAutoTranslate(items));
           return;
         }
-        if (!res?.ok && !res?.skipped) {
+        if (!res?.ok && !res?.skipped && !res?.busy && !res?.cancelled) {
           item.autoSeen = false;
           item.autoRetryAt = Date.now() + 60000;
         }
@@ -3573,7 +3602,10 @@ async function init() {
     state.iconEdge = w.iconEdge === 'left' ? 'left' : 'right';
     state.iconTop = Number.isFinite(w.iconTop)
       ? Math.max(8, Math.min(Math.max(8, innerHeight - 64), w.iconTop)) : null;
-    state.view = 'translate'; // panel always opens on the Translate tab
+    // Remember the last tab the user left the panel on (polish/image are
+    // Collection sub-views, so they restore as Collection).
+    state.view = ['translate', 'collection', 'settings'].includes(w.view)
+      ? w.view : 'translate';
     state.panelHeightUserSet = !!w.heightUserSet;
     if (Array.isArray(stored.collection)) state.collection = stored.collection;
     state.panelMode = 'icon'; // start collapsed to the edge icon; click expands
@@ -3689,6 +3721,7 @@ async function init() {
       applyMode();
       scan();
       refreshCollectButtons();
+      renderEngineSegs();
       if (panel && state.view === 'settings') renderSettings();
       if (state.settings.dataConsent === 'granted') hideConsentCard();
       else if (consentChecked && !state.settings.dataConsent) showConsentCard();

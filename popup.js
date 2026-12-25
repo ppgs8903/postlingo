@@ -172,6 +172,13 @@ async function load() {
   renderEngines();
   renderLanguages();
   checkBuiltin();
+  // Restore the last tab left open (pending-pack jump below overrides).
+  try {
+    const lastTab = (await chrome.storage.local.get('popupTab')).popupTab;
+    if (['read', 'collection', 'translate', 'settings'].includes(lastTab)) {
+      showPopupTab(lastTab, false);
+    }
+  } catch { /* first open: Reading */ }
   // A download was pending (iframe fallback): jump to Translate tab and
   // surface the download button for that exact pair.
   try {
@@ -274,11 +281,17 @@ function setStatus(el, text, ok) {
   el.className = 'status ' + (ok ? 'ok' : 'err');
 }
 
+function showPopupTab(name, remember = true) {
+  document.querySelectorAll('.tab-btn').forEach((b) =>
+    b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+  document.querySelectorAll('.panel').forEach((p) => { p.hidden = p.dataset.panel !== name; });
+  // Remember the last tab left open, restored on next popup open.
+  if (remember && typeof chrome !== 'undefined' && chrome.storage) {
+    chrome.storage.local.set({ popupTab: name }).catch?.(() => {});
+  }
+}
 document.querySelectorAll('.tab-btn').forEach((btn) => {
-  btn.onclick = () => {
-    document.querySelectorAll('.tab-btn').forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
-    document.querySelectorAll('.panel').forEach((p) => { p.hidden = p.dataset.panel !== btn.dataset.tab; });
-  };
+  btn.onclick = () => showPopupTab(btn.dataset.tab);
 });
 
 $('downloadPack').onclick = async () => {

@@ -127,7 +127,9 @@ let translateCount = 0;
 window.chrome = {
   storage: {
     local: {
-      _data: { autoDefaultMigrated: true, settings: { displayMode: 'both', showButtons: true, engine: 'auto', sourceLang: 'auto', targetCode: 'zh', uiLang: 'en', autoTranslate: ['consent','packdone','packmissing'].includes(new URLSearchParams(location.search).get('shot')), dataConsent: new URLSearchParams(location.search).get('shot') === 'consent' ? '' : 'granted', engine: 'builtin' },
+      _data: { autoDefaultMigrated: true, settings: { displayMode: 'both', showButtons: true, engine: 'auto', sourceLang: 'auto', targetCode: 'zh', uiLang: ['enginetop','lasttab','cancelspam'].includes(new URLSearchParams(location.search).get('shot')) ? 'zh' : 'en', autoTranslate: ['consent','packdone','packmissing'].includes(new URLSearchParams(location.search).get('shot')), dataConsent: new URLSearchParams(location.search).get('shot') === 'consent' ? '' : 'granted', engine: 'builtin' },
+        ...(new URLSearchParams(location.search).get('shot') === 'lasttab'
+          ? { panelState: { view: 'settings' } } : {}),
         ...(new URLSearchParams(location.search).get('shot') === 'corrupt'
           ? { panelState: { mode: 'tucked', rect: { left: 99999, top: -500, width: 99999, height: 99999 },
               edge: 'nowhere', iconEdge: 'nowhere', iconTop: 99999, view: 'bogus' } } : {}) },
@@ -154,12 +156,20 @@ window.chrome = {
     getURL: (p) => (window.__dlBlock && p === 'download.html') ? '/no-such-download.html' : '/' + p,
     connect: () => {
       const listeners = [];
+      let aiId = null; let cancelledFlag = false;
       return {
         onMessage: { addListener: (fn) => listeners.push(fn) },
         onDisconnect: { addListener: () => {} },
         disconnect: () => {},
         postMessage: (msg) => {
+          if (msg.type === 'cancel') {
+            // Mirror background.js: abort -> one 'cancelled' reply.
+            cancelledFlag = true;
+            listeners.forEach((fn) => fn({ type: 'cancelled', id: aiId }));
+            return;
+          }
           if (msg.type !== 'ai') return;
+          aiId = msg.id; cancelledFlag = false;
           window.__fixtureLog.push(msg.task + ':' + JSON.stringify(msg.payload).slice(0, 200));
           let text;
           if (msg.task === 'translate' && msg.payload.engineOverride === 'own')
@@ -178,9 +188,10 @@ window.chrome = {
           const chunks = text.match(/[\s\S]{1,14}/g) || [];
           let i = 0;
           const tick = () => {
+            if (cancelledFlag) return;
             if (i < chunks.length) {
               listeners.forEach((fn) => fn({ type: 'delta', id: msg.id, delta: chunks[i++] }));
-              setTimeout(tick, 15);
+              setTimeout(tick, new URLSearchParams(location.search).get('shot') === 'cancelspam' ? 400 : 15);
             } else {
               listeners.forEach((fn) => fn({ type: 'done', id: msg.id, text,
                 engineUsed: msg.payload.engineOverride || (msg.task.startsWith('translate') ? 'builtin' : 'own') }));
@@ -260,6 +271,77 @@ const clickByText = (root, text) => {
     h.shadowRoot.appendChild(st);
   });
   await wait(600);
+
+  if (shot === 'cancelspam') {
+    window.__checks = {};
+    await waitFor(() => deepAll(document, '.pl-bar').length >= 3, 6000);
+    const postEl = document.querySelector('shreddit-post');
+    const pill = deepAll(postEl, '.pl-pill').find((b) => b.textContent.trim() === '翻译');
+    pill.click(); // starts a slow translation (400ms/chunk stub)
+    await wait(500);
+    window.__checks.busyLabel = pill.textContent.trim();
+    // Programmatic triggers while busy must NOT cancel it:
+    deep(document, '#pl-panel-tab').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    await wait(500); killShadowTransitions();
+    const pp = deep(document, '#pl-panel');
+    pp.querySelector('[data-act="translate-page"]').click();
+    await wait(800);
+    const deepText = () => deepAll(document, '.pl-tr-text').map((e) => e.textContent).join(' ');
+    window.__checks.noCancelledTextDuringRun = !deepText().includes('已取消翻译');
+    window.__checks.stillBusyAfterProgrammatic = pill.textContent.trim() === '取消';
+    // Explicit user cancel on the pill: silent, boxes removed, no message.
+    pill.click();
+    await wait(800);
+    window.__checks.noCancelledTextAfterUserCancel = !deepText().includes('已取消翻译');
+    window.__checks.postBoxesRemoved = deepAll(postEl, '.pl-tr').length === 0;
+    window.__checks.pillBackToTranslate = pill.textContent.trim() === '翻译';
+    window.__checks.pillTextNow = pill.textContent.trim();
+    window.__checks.postBoxTexts = deepAll(postEl, '.pl-tr-text').map((e) => e.textContent.slice(0, 30));
+    window.__checks.noCancelledToast = !deepAll(document, '.pl-toast').some((e) => e.textContent.includes('已取消'));
+    window.__done = true; document.title = 'FIXTURE-DONE ' + JSON.stringify(window.__checks); return;
+  }
+  if (shot === 'enginetop' || shot === 'lasttab') {
+    window.__checks = {};
+    await waitFor(() => !!deep(document, '#pl-panel-tab'), 4000);
+    deep(document, '#pl-panel-tab').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    await wait(600); killShadowTransitions();
+    const pp = deep(document, '#pl-panel');
+    window.__checks.panelOpen = !!pp && pp.style.display !== 'none';
+    if (shot === 'lasttab') {
+      // Seeded panelState.view=settings: reopening restores that tab.
+      window.__checks.restoredSettingsTab =
+        pp.querySelector('[data-view="settings"]').classList.contains('pl-on');
+      window.__done = true; document.title = 'FIXTURE-DONE ' + JSON.stringify(window.__checks); return;
+    }
+    const top = pp.querySelector('[data-view="translate"] .pl-translate-top');
+    const seg = top.querySelector('.pl-translate-engine');
+    window.__checks.engineSegAtTop = !!seg &&
+      seg.getBoundingClientRect().top < top.querySelector('[data-act="translate-page"]').getBoundingClientRect().top;
+    window.__checks.engineSegLabels = [...seg.querySelectorAll('button')]
+      .map((b) => b.textContent.trim()).join('/');
+    window.__checks.engineSegSelected = seg.querySelector('button.pl-on')?.dataset.engine;
+    seg.querySelector('[data-engine="own"]').click();
+    await wait(300);
+    window.__checks.engineOwnSelected =
+      seg.querySelector('[data-engine="own"]').classList.contains('pl-on') &&
+      pp.querySelector('[data-view="settings"] .pl-set-engine [data-engine="own"]').classList.contains('pl-on');
+    window.__checks.engineSaved = chrome.storage.local._data.settings.engine === 'own';
+    seg.querySelector('[data-engine="builtin"]').click();
+    await wait(300);
+    // Last-tab memory: leave on Collection, collapse, reopen -> Collection.
+    pp.querySelector('[data-nav="collection"]').click();
+    await wait(250);
+    window.__checks.viewPersisted = chrome.storage.local._data.panelState?.view === 'collection';
+    pp.querySelector('[data-act="collapse"]').click();
+    await wait(400);
+    deep(document, '#pl-panel-tab').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    await wait(600); killShadowTransitions();
+    window.__checks.reopenedOnCollection =
+      pp.querySelector('[data-view="collection"]').classList.contains('pl-on');
+    pp.querySelector('[data-nav="translate"]').click();
+    await wait(300);
+    window.__done = true; document.title = 'FIXTURE-DONE ' + JSON.stringify(window.__checks); return;
+  }
   if (new URLSearchParams(location.search).get('generic')) {
     window.__checks = {};
     await waitFor(() => deepAll(document, '.pl-bar').length >= 3, 6000);

@@ -90,15 +90,6 @@
 
   <section class="panel" data-panel="translate" hidden>
     <div class="card">
-      <h3 data-i18n="translateTab.language">Language</h3>
-      <label class="field"><span data-i18n="translateTab.sourceLanguage">Source language</span><select id="sourceLang"></select></label>
-      <label class="field"><span data-i18n="translateTab.targetLanguage">Translate into</span><select id="targetLang"></select></label>
-      <label class="field"><span data-i18n="translateTab.customTarget">Custom target language (optional)</span>
-        <input id="targetCustom" type="text" spellcheck="false" data-i18n-placeholder="translateTab.customTargetPlaceholder" placeholder="Language code like vi, or a name like Vietnamese (AI only)">
-      </label>
-      <p class="note" data-i18n="translateTab.languageNote">Language settings apply to both Chrome's built-in translation and your own AI (a custom target language is AI-only). Auto-translate is on by default, into your browser language.</p>
-    </div>
-    <div class="card">
       <h3 data-i18n="translateTab.engine">Translation engine</h3>
       <div class="presets" id="enginePresets"></div>
       <p class="note" id="engineNote"></p>
@@ -111,6 +102,15 @@
       <div class="row">
         <button class="btn ghost" id="goAiSettings" data-i18n="translateTab.goAiSettings" hidden>Go to AI settings</button>
       </div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="translateTab.language">Language</h3>
+      <label class="field"><span data-i18n="translateTab.sourceLanguage">Source language</span><select id="sourceLang"></select></label>
+      <label class="field"><span data-i18n="translateTab.targetLanguage">Translate into</span><select id="targetLang"></select></label>
+      <label class="field"><span data-i18n="translateTab.customTarget">Custom target language (optional)</span>
+        <input id="targetCustom" type="text" spellcheck="false" data-i18n-placeholder="translateTab.customTargetPlaceholder" placeholder="Language code like vi, or a name like Vietnamese (AI only)">
+      </label>
+      <p class="note" data-i18n="translateTab.languageNote">Language settings apply to both Chrome's built-in translation and your own AI (a custom target language is AI-only). Auto-translate is on by default, into your browser language.</p>
     </div>
   </section>
 
