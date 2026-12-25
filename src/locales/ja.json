@@ -35,6 +35,19 @@
     "empty": "まだ何もありません。投稿や返信の「+ 収集」を押すか、テキストを選択して収集してください。",
     "note": "ページ上のパネルと同じコレクションで、このブラウザに保存されページをまたいで保持されます。コピー/書き出しは著者・サブレディット・元リンク付き Markdown。AI 推敲と画像化はページパネルにあります。"
   },
+  "consent": {
+    "agree": "同意して PostLingo を有効にする",
+    "builtin": "Chrome 内蔵翻訳を使う場合、翻訳はあなたのデバイス上で行われます。",
+    "decline": "今は使わない",
+    "declined": "PostLingo はオフです。何も読み取られたり翻訳されたりしません。オレンジの丸ボタンをタップすればいつでも再確認できます。",
+    "intro": "PostLingo は、あなたが開いた Reddit ページでのみ動作します。テキストの扱いは次のとおりです：",
+    "local": "API キー、設定、コレクションはこのブラウザ内（chrome.storage.local）にのみ保存され、同期もアップロードもされません。",
+    "noTrack": "テレメトリ、分析、広告は一切なく、あなたのデータが販売・共有されることはありません。",
+    "ownAi": "自分の AI サービスを設定した場合、翻訳・推敲・画像化するテキストは、あなたが設定した送信先にのみ送られます。私たちには送られません。PostLingo にサーバーはありません。",
+    "privacy": "プライバシーポリシー",
+    "read": "ページにすでに表示されている投稿タイトル、本文、返信だけを読みます。Reddit API は呼び出さず、自動スクロールも、折りたたまれた非表示テキストを開くこともありません。",
+    "title": "始める前に、大切なお知らせ"
+  },
   "copy": {
     "copied": "コピーしました",
     "copiedBilingual": "コピーしました（対訳・出典付き）",
@@ -117,6 +130,7 @@
     "translation": "翻訳のみ"
   },
   "panel": {
+    "alreadyTargetStatus": "すでに目標言語です（{{total}} 件スキップ）。",
     "alreadyTranslatedStatus": "{{total}} 件検出 — すべて翻訳済みです。",
     "autoTranslate": "新しい内容を自動翻訳",
     "autoTranslateDesc": "表示中の投稿やコメントを読み込み・展開時に自動で翻訳します。デフォルトはオン。スクロールや展開はしません。",
@@ -130,6 +144,7 @@
     "engineStatus": "エンジン：{{engine}}",
     "expandHint": "クリック：言語切替 · 長押し/右クリック：パネルを開く · ドラッグで移動",
     "fallbackAiStatus": "内蔵パックが未準備のため、自動モードであなたの AI を使いました。",
+    "feedSummary": "検出：投稿 {{posts}} 件 · {{when}}更新",
     "justNow": "たった今",
     "langChanged": "翻訳先：{{name}} — 再翻訳中…",
     "langMenuTitle": "翻訳先",
@@ -154,14 +169,12 @@
     "title": "コレクション · {{total}} 件",
     "translatePage": "ページ全体を翻訳",
     "translatePageDone": "ページの翻訳が完了しました（{{total}} 件）。",
+    "translatePageDoneSkipped": "ページ翻訳完了（{{total}} 件 · {{skipped}} 件はすでに目標言語のためスキップ）。",
     "translatePageNone": "このページに新しく翻訳するものはありません。",
-    "translatedStatus": "{{engine}}で翻訳しました。",
     "translatedPartsStatus": "{{engine}}で翻訳しました（{{parts}} パート）。",
+    "translatedStatus": "{{engine}}で翻訳しました。",
     "translatingPage": "翻訳中 {{done}}/{{total}}…",
     "tuckHint": "最も近い画面端に吸着して隠す",
-    "feedSummary": "検出：投稿 {{posts}} 件 · {{when}}更新",
-    "alreadyTargetStatus": "すでに目標言語です（{{total}} 件スキップ）。",
-    "translatePageDoneSkipped": "ページ翻訳完了（{{total}} 件 · {{skipped}} 件はすでに目標言語のためスキップ）。",
     "wikiSummary": "検出：テキスト {{posts}} 件 · {{when}}更新"
   },
   "polish": {
@@ -277,7 +290,9 @@
     "targetLanguage": "翻訳先"
   },
   "translation": {
+    "bodyLabel": "本文",
     "cancelled": "翻訳をキャンセルしました",
+    "commentLabel": "コメント",
     "disconnected": "拡張機能のバックグラウンドとの接続が切れました。再試行してください。",
     "engineAi": "AI",
     "engineBuiltin": "内蔵",
@@ -288,8 +303,6 @@
     "retranslateAi": "AIで再翻訳",
     "retranslateBuiltin": "内蔵で再翻訳",
     "titleLabel": "タイトル",
-    "bodyLabel": "本文",
-    "commentLabel": "コメント",
     "translating": "翻訳中…",
     "withEngine": "{{label}} · {{engine}}"
   }

@@ -111,6 +111,22 @@ function showToast(text, success = true) {
   toastTimer = setTimeout(() => { t.className = 'toast'; }, 2400);
 }
 
+
+/* First-run data disclosure: prominent in-UI consent before any
+   translation/collection (Chrome Web Store disclosure policy). */
+function renderConsent() {
+  const box = $('consentBox');
+  if (!box) return;
+  const granted = settings.dataConsent === 'granted';
+  box.hidden = granted;
+  $('consentDeclinedNote').hidden = settings.dataConsent !== 'declined';
+}
+async function setConsent(value) {
+  settings.dataConsent = value;
+  await chrome.storage.local.set({ settings });
+  renderConsent();
+}
+
 async function load() {
   const stored = typeof chrome !== 'undefined' && chrome.storage
     ? await chrome.storage.local.get(['settings', 'collection', 'basket']) : {};
@@ -124,6 +140,7 @@ async function load() {
   settings = { ...Core.DEFAULTS, ...(stored.settings || {}) };
   await I18n.init(settings.uiLang || 'en');
   applyI18n();
+  renderConsent();
   renderCollection();
   settings.browserLang = navigator.language;
   applyPopupTheme();
@@ -483,3 +500,6 @@ $('uiLang').addEventListener('change', async () => {
 });
 
 load();
+
+$('consentAgree')?.addEventListener('click', () => setConsent('granted'));
+$('consentDecline')?.addEventListener('click', () => setConsent('declined'));

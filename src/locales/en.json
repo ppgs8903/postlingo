@@ -35,6 +35,19 @@
     "empty": "Nothing here yet. Click “+ Collect” next to a post or reply, or collect selected text.",
     "note": "Same collection as the panel on the page, stored in this browser and kept across pages. Copy/export is Markdown with author, subreddit and original link. AI Polish and Make image live in the page panel."
   },
+  "consent": {
+    "agree": "I agree — turn on PostLingo",
+    "builtin": "With Chrome's built-in translator, translation stays on your device.",
+    "decline": "Not now",
+    "declined": "PostLingo is off. Nothing is read or translated. Tap the orange circle any time to review this again.",
+    "intro": "PostLingo only works on Reddit pages you open. Here is exactly what happens to the text:",
+    "local": "Your API key, settings, and collection are stored only in this browser (chrome.storage.local) and are never synced or uploaded.",
+    "noTrack": "No telemetry, no analytics, no ads, and your data is never sold or shared.",
+    "ownAi": "If you configure your own AI service, the text you translate, polish, or turn into an image is sent only to the endpoint you configured — never to us. PostLingo has no server.",
+    "privacy": "Privacy policy",
+    "read": "It reads post titles, visible body text, and visible replies already shown on the page. It never calls the Reddit API, never auto-scrolls, and never opens collapsed or hidden text.",
+    "title": "Before PostLingo starts"
+  },
   "copy": {
     "copied": "Copied",
     "copiedBilingual": "Copied (bilingual, with source)",
@@ -117,6 +130,7 @@
     "translation": "Translation"
   },
   "panel": {
+    "alreadyTargetStatus": "Already in the target language ({{total}} skipped).",
     "alreadyTranslatedStatus": "Detected {{total}} items — all already translated.",
     "autoTranslate": "Auto-translate new content",
     "autoTranslateDesc": "Translate visible posts and replies automatically as they load or expand. On by default; never scrolls or expands anything for you.",
@@ -130,6 +144,7 @@
     "engineStatus": "Engine: {{engine}}",
     "expandHint": "Click: switch language · Long-press or right-click: open panel · Drag to move",
     "fallbackAiStatus": "Built-in pack is not ready, so Auto used your AI.",
+    "feedSummary": "Detected: {{posts}} posts · updated {{when}}",
     "justNow": "just now",
     "langChanged": "Target language: {{name}} — retranslating…",
     "langMenuTitle": "Translate to",
@@ -154,14 +169,12 @@
     "title": "Collection · {{total}}",
     "translatePage": "Translate page",
     "translatePageDone": "Page translated ({{total}} items).",
+    "translatePageDoneSkipped": "Page translated ({{total}} items · {{skipped}} already in target language, skipped).",
     "translatePageNone": "Nothing new to translate on this page.",
-    "translatedStatus": "Translated with {{engine}}.",
     "translatedPartsStatus": "Translated with {{engine}} ({{parts}} parts).",
+    "translatedStatus": "Translated with {{engine}}.",
     "translatingPage": "Translating {{done}}/{{total}}…",
     "tuckHint": "Snap to nearest screen edge",
-    "feedSummary": "Detected: {{posts}} posts · updated {{when}}",
-    "alreadyTargetStatus": "Already in the target language ({{total}} skipped).",
-    "translatePageDoneSkipped": "Page translated ({{total}} items · {{skipped}} already in target language, skipped).",
     "wikiSummary": "Detected: {{posts}} text blocks · updated {{when}}"
   },
   "polish": {
@@ -277,7 +290,9 @@
     "targetLanguage": "Translate into"
   },
   "translation": {
+    "bodyLabel": "Body",
     "cancelled": "Translation cancelled",
+    "commentLabel": "Comment",
     "disconnected": "Lost connection to the extension background. Please retry.",
     "engineAi": "your AI",
     "engineBuiltin": "built-in",
@@ -288,8 +303,6 @@
     "retranslateAi": "Retranslate with your AI",
     "retranslateBuiltin": "Retranslate with built-in",
     "titleLabel": "Title",
-    "bodyLabel": "Body",
-    "commentLabel": "Comment",
     "translating": "Translating…",
     "withEngine": "{{label}} · {{engine}}"
   }

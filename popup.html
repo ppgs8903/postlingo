@@ -17,6 +17,24 @@
     <button class="icon-toggle" id="themeToggle" title="Theme: system (click to switch)">◐</button>
   </header>
 
+  <section class="consent" id="consentBox" hidden>
+    <h3 data-i18n="consent.title">Before PostLingo starts</h3>
+    <p data-i18n="consent.intro"></p>
+    <ul>
+      <li data-i18n="consent.read"></li>
+      <li data-i18n="consent.builtin"></li>
+      <li data-i18n="consent.ownAi"></li>
+      <li data-i18n="consent.local"></li>
+      <li data-i18n="consent.noTrack"></li>
+    </ul>
+    <div class="row">
+      <button class="btn primary" id="consentAgree" data-i18n="consent.agree"></button>
+      <button class="btn ghost" id="consentDecline" data-i18n="consent.decline"></button>
+      <a class="consent-priv" href="https://ppgs8903.github.io/postlingo/privacy.html" target="_blank" rel="noopener" data-i18n="consent.privacy"></a>
+    </div>
+    <p class="note" id="consentDeclinedNote" data-i18n="consent.declined" hidden></p>
+  </section>
+
   <div class="tabbar" role="tablist">
     <button class="tab-btn" data-tab="read" aria-selected="true"><span data-i18n="popup.tabs.reading">Reading</span></button>
     <button class="tab-btn" data-tab="collection" aria-selected="false"><span data-i18n="popup.tabs.collection">Collection</span><span class="tab-badge" id="collectionBadge" hidden>0</span></button>

@@ -179,7 +179,7 @@ const PL_CSS = `
 :host-context([data-pl-theme="dark"]){color:#f5f5f4}
 /* UI tokens: orange-only accent (#f97316) on white/neutral surfaces;
    dark theme keeps the same orange accent. */
-.pl-bar,.pl-tr,.pl-toast,.pl-selbar,.pl-selpop,.pl-langmenu,#pl-panel,#pl-panel-tab{
+.pl-bar,.pl-tr,.pl-toast,.pl-selbar,.pl-selpop,.pl-langmenu,.pl-consent,#pl-panel,#pl-panel-tab{
   --pl-accent:#f97316;--pl-accent-dark:#ea580c;--pl-surface:#ffffff;--pl-bg:#f3f4f6;
   --pl-text:#1c1917;--pl-text-2:#44403c;--pl-muted:#6b7280;--pl-grip:#9ca3af;
   --pl-border:rgba(0,0,0,.18);--pl-border-soft:rgba(0,0,0,.14);
@@ -197,7 +197,7 @@ const PL_CSS = `
   all:unset;box-sizing:border-box;font-family:inherit;cursor:pointer}
 #pl-panel input,#pl-panel select,#pl-panel textarea{
   font-family:inherit;line-height:1.4;max-width:100%}
-:host-context([data-pl-theme="dark"]) .pl-bar,:host-context([data-pl-theme="dark"]) .pl-tr,
+:host-context([data-pl-theme="dark"]) .pl-consent,:host-context([data-pl-theme="dark"]) .pl-bar,:host-context([data-pl-theme="dark"]) .pl-tr,
 :host-context([data-pl-theme="dark"]) .pl-selbar,:host-context([data-pl-theme="dark"]) .pl-selpop,:host-context([data-pl-theme="dark"]) .pl-langmenu,
 :host-context([data-pl-theme="dark"]) #pl-panel,:host-context([data-pl-theme="dark"]) #pl-panel-tab{
   --pl-accent:#f97316;--pl-accent-dark:#fb923c;--pl-surface:#1c1917;--pl-bg:#0c0a09;
@@ -466,6 +466,20 @@ details.pl-pn-edit summary{cursor:pointer;font-size:12px;font-weight:700}
 .pl-set-status{font-size:11.5px;color:var(--pl-muted);margin-top:6px;line-height:1.5;min-height:16px}
 .pl-set-status.pl-ok{color:#ea580c}
 .pl-set-status.pl-err{color:#ea580c}
+.pl-consent{position:fixed;right:20px;bottom:20px;width:min(392px,calc(100vw - 32px));
+  background:var(--pl-surface);border:1px solid var(--pl-border);border-radius:16px;
+  box-shadow:0 18px 48px rgba(0,0,0,.28);padding:20px 22px;pointer-events:auto;z-index:10}
+.pl-consent h2{margin:0 0 8px;font-size:17px;line-height:1.3;color:var(--pl-text)}
+.pl-consent p{margin:0 0 10px;font-size:13px;line-height:1.6;color:var(--pl-text-2)}
+.pl-consent ul{margin:0 0 14px;padding-left:18px}
+.pl-consent li{font-size:13px;line-height:1.6;color:var(--pl-text-2);margin-bottom:7px}
+.pl-consent .pl-consent-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pl-consent .pl-consent-agree{background:var(--pl-accent);color:#fff;border:1px solid var(--pl-accent);
+  border-radius:999px;padding:10px 18px;font-size:13.5px;font-weight:700;cursor:pointer}
+.pl-consent .pl-consent-agree:hover{background:var(--pl-accent-dark)}
+.pl-consent .pl-consent-decline{background:transparent;color:var(--pl-text-2);
+  border:1px solid var(--pl-border);border-radius:999px;padding:10px 16px;font-size:13.5px;cursor:pointer}
+.pl-consent a{color:var(--pl-accent-dark);font-size:12.5px}
 `;
 
 /* ---------- Shadow DOM isolation ----------
@@ -560,6 +574,57 @@ function toast(text, ms = 2600, success = false) {
   root.appendChild(t);
   requestAnimationFrame(() => t.classList.add('pl-show'));
   setTimeout(() => { t.classList.remove('pl-show'); setTimeout(() => t.remove(), 200); }, ms);
+}
+
+/* ---------- First-run data disclosure / consent ----------
+   Chrome Web Store policy: data handling must be prominently disclosed
+   in the extension UI and agreed to BEFORE any collection — including
+   local-only processing. Until the user agrees, PostLingo is inactive:
+   no scanning, no bars, no translation, no collection. Declining keeps
+   it off; the edge circle reopens this card. */
+let consentCard = null;
+function hasConsent() { return state.settings.dataConsent === 'granted'; }
+function hideConsentCard() { if (consentCard) { consentCard.remove(); consentCard = null; } }
+function showConsentCard() {
+  if (hasConsent() || consentCard?.isConnected) return;
+  const root = overlay();
+  const card = document.createElement('div');
+  card.className = 'pl-consent';
+  card.setAttribute('role', 'dialog');
+  card.setAttribute('aria-label', t('consent.title'));
+  const h = document.createElement('h2'); h.textContent = t('consent.title');
+  const intro = document.createElement('p'); intro.textContent = t('consent.intro');
+  const ul = document.createElement('ul');
+  for (const k of ['read', 'builtin', 'ownAi', 'local', 'noTrack']) {
+    const li = document.createElement('li');
+    li.textContent = t('consent.' + k);
+    ul.appendChild(li);
+  }
+  const row = document.createElement('div'); row.className = 'pl-consent-row';
+  const agree = document.createElement('button');
+  agree.className = 'pl-consent-agree'; agree.textContent = t('consent.agree');
+  agree.addEventListener('click', async () => {
+    await saveSettings({ dataConsent: 'granted' });
+    hideConsentCard();
+    scan(); refreshCollectButtons(); updateEdgeTab();
+    if (state.settings.autoTranslate) translatePage();
+  });
+  const decline = document.createElement('button');
+  decline.className = 'pl-consent-decline'; decline.textContent = t('consent.decline');
+  decline.addEventListener('click', async () => {
+    await saveSettings({ dataConsent: 'declined' });
+    hideConsentCard();
+    toast(t('consent.declined'), 4200);
+    updateEdgeTab();
+  });
+  const priv = document.createElement('a');
+  priv.href = 'https://ppgs8903.github.io/postlingo/privacy.html';
+  priv.target = '_blank'; priv.rel = 'noopener';
+  priv.textContent = t('consent.privacy');
+  row.append(agree, decline, priv);
+  card.append(h, intro, ul, row);
+  root.appendChild(card);
+  consentCard = card;
 }
 
 function isVisible(el) {
@@ -1729,6 +1794,7 @@ function currentRect() {
 }
 
 function openCollection(view) {
+  if (!hasConsent()) { showConsentCard(); return; }
   closeLangMenu();
   if (!panel) buildCollection();
   const wasIcon = state.panelMode !== 'expanded';
@@ -1848,6 +1914,7 @@ async function selectTargetLanguage(preset) {
   }
 }
 function openLangMenu() {
+  if (!hasConsent()) { showConsentCard(); return; }
   if (langMenu?.isConnected) { closeLangMenu(); return; }
   closeLangMenu();
   const menu = document.createElement('div');
@@ -3038,6 +3105,7 @@ function loadedMarkdown() {
    Returns items that just got buttons (newly loaded/expanded content),
    which is what auto-translate and the live summary feed on. ---------- */
 function scan() {
+  if (!hasConsent()) return []; // inactive until first-run consent
   if (isSkippedPath()) {
     document.querySelectorAll('.pl-host:not(#pl-overlay-host)').forEach((n) => n.remove());
     if (state.pageStats.posts || state.pageStats.comments) {
@@ -3235,6 +3303,7 @@ async function init() {
   applyTheme();
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
   state.mode = state.settings.displayMode || 'both';
+  if (!state.settings.dataConsent) showConsentCard();
   scan();
   refreshCollectButtons();
   updateEdgeTab();
@@ -3337,7 +3406,8 @@ async function init() {
       scan();
       refreshCollectButtons();
       if (panel && state.view === 'settings') renderSettings();
-      if (!prevAuto && state.settings.autoTranslate) translatePage();
+      if (state.settings.dataConsent === 'granted') hideConsentCard();
+      if (!prevAuto && state.settings.autoTranslate && hasConsent()) translatePage();
     });
   }
 }

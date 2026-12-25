@@ -35,6 +35,19 @@
     "empty": "还是空的。在帖子或回复旁点「+ 收集」，或划词收集。",
     "note": "和页面右侧的收集是同一份，存在本机浏览器，跨页面保留。复制/导出为 Markdown，带作者、版块和原帖链接。AI 润色和合并成图在页面收集面板里。"
   },
+  "consent": {
+    "agree": "我同意，开启 PostLingo",
+    "builtin": "用 Chrome 内置翻译时，翻译在你的设备上完成。",
+    "decline": "先不用",
+    "declined": "PostLingo 已关闭，不会读取或翻译任何内容。随时点橘色圆钮可以重新查看。",
+    "intro": "PostLingo 只在你打开的 Reddit 页面上工作。文字会怎么处理，全部写在这里：",
+    "local": "你的 API Key、设置和收集只存在这个浏览器里（chrome.storage.local），不同步、不上传。",
+    "noTrack": "没有遥测、没有统计、没有广告，你的数据绝不出售或分享。",
+    "ownAi": "如果你配置了自己的 AI 服务，你翻译、润色或做成图片的文字只会发到你配置的地址，绝不会发给我们。PostLingo 没有自己的服务器。",
+    "privacy": "隐私政策",
+    "read": "它只读页面上已经显示的帖子标题、正文和回复。不调用 Reddit API，不自动滚动，不展开折叠或隐藏的文字。",
+    "title": "开始之前，先说清楚"
+  },
   "copy": {
     "copied": "已复制",
     "copiedBilingual": "已复制（双语，含来源）",
@@ -117,6 +130,7 @@
     "translation": "只译文"
   },
   "panel": {
+    "alreadyTargetStatus": "已是目标语言（跳过 {{total}} 条）。",
     "alreadyTranslatedStatus": "检测到 {{total}} 条，全部已经翻译过了。",
     "autoTranslate": "自动翻译新内容",
     "autoTranslateDesc": "可见的帖子和回复加载或展开后自动翻译。默认开启；不会替你滚动或展开任何内容。",
@@ -130,6 +144,7 @@
     "engineStatus": "引擎：{{engine}}",
     "expandHint": "点击：切换语言 · 长按或右键：打开面板 · 可拖拽移动",
     "fallbackAiStatus": "内置语言包还没就绪，自动模式已改用你的 AI。",
+    "feedSummary": "已检测：{{posts}} 篇帖子 · {{when}}更新",
     "justNow": "刚刚",
     "langChanged": "目标语言：{{name}}，正在重新翻译…",
     "langMenuTitle": "翻译成",
@@ -154,14 +169,12 @@
     "title": "收集 · {{total}} 条",
     "translatePage": "翻译整页",
     "translatePageDone": "整页翻译完成（{{total}} 条）。",
+    "translatePageDoneSkipped": "整页翻译完成（{{total}} 条 · {{skipped}} 条已是目标语言，已跳过）。",
     "translatePageNone": "本页没有新的内容需要翻译。",
-    "translatedStatus": "已用{{engine}}翻译。",
     "translatedPartsStatus": "已用{{engine}}翻译（{{parts}} 部分）。",
+    "translatedStatus": "已用{{engine}}翻译。",
     "translatingPage": "正在翻译 {{done}}/{{total}}…",
     "tuckHint": "吸边隐藏（贴到最近的屏幕边缘）",
-    "feedSummary": "已检测：{{posts}} 篇帖子 · {{when}}更新",
-    "alreadyTargetStatus": "已是目标语言（跳过 {{total}} 条）。",
-    "translatePageDoneSkipped": "整页翻译完成（{{total}} 条 · {{skipped}} 条已是目标语言，已跳过）。",
     "wikiSummary": "已检测：{{posts}} 段文字 · {{when}}更新"
   },
   "polish": {
@@ -277,7 +290,9 @@
     "targetLanguage": "译成"
   },
   "translation": {
+    "bodyLabel": "正文",
     "cancelled": "已取消翻译",
+    "commentLabel": "回复",
     "disconnected": "与插件后台的连接已断开，请重试。",
     "engineAi": "大模型",
     "engineBuiltin": "内置",
@@ -288,8 +303,6 @@
     "retranslateAi": "换大模型重译",
     "retranslateBuiltin": "换内置重译",
     "titleLabel": "标题",
-    "bodyLabel": "正文",
-    "commentLabel": "回复",
     "translating": "翻译中…",
     "withEngine": "{{label}} · {{engine}}"
   }

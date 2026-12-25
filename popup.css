@@ -84,3 +84,12 @@ body{font-family:"Avenir Next","PingFang SC","Microsoft YaHei",system-ui,sans-se
 .collection-empty{font-size:12px;color:var(--muted);line-height:1.6;padding:4px 14px}
 
 .tab-badge[hidden]{display:none}
+
+.consent{margin:12px 14px 0;padding:14px 16px;border:1.5px solid var(--accent);
+  border-radius:14px;background:var(--surface)}
+.consent h3{margin:0 0 6px;font-size:15px}
+.consent p,.consent li{font-size:12.5px;line-height:1.6;color:var(--text-2)}
+.consent ul{margin:6px 0 12px;padding-left:18px}
+.consent li{margin-bottom:5px}
+.consent .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.consent-priv{color:var(--accent);font-size:12px}

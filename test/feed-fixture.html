@@ -97,7 +97,7 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#ca
 Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>window.__clipboard.push(t)}});
 let n=0;
 window.chrome={
- storage:{local:{_data:{...((mode==='linkwrap'||mode==='autooff')?{autoDefaultMigrated:true}:{}),settings:{displayMode:'both',showButtons:true,engine:'auto',sourceLang:'auto',targetCode:'zh',uiLang:'zh',theme:'dark',...((mode==='linkwrap'||mode==='autooff')?{autoTranslate:false}:{})}},
+ storage:{local:{_data:{...((mode==='linkwrap'||mode==='autooff')?{autoDefaultMigrated:true}:{}),settings:{displayMode:'both',showButtons:true,engine:'auto',sourceLang:'auto',targetCode:'zh',uiLang:'zh',theme:'dark',dataConsent:'granted',...((mode==='linkwrap'||mode==='autooff')?{autoTranslate:false, dataConsent:'granted'}:{})}},
   get:async function(keys){const o={};for(const k of [].concat(keys||[]))if(k in this._data)o[k]=JSON.parse(JSON.stringify(this._data[k]));return o;},
   set:async function(o){Object.assign(this._data,JSON.parse(JSON.stringify(o)));},
   remove:async()=>{}},

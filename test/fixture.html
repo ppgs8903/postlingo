@@ -127,7 +127,7 @@ let translateCount = 0;
 window.chrome = {
   storage: {
     local: {
-      _data: { autoDefaultMigrated: true, settings: { displayMode: 'both', showButtons: true, engine: 'auto', sourceLang: 'auto', targetCode: 'zh', uiLang: 'en', autoTranslate: false },
+      _data: { autoDefaultMigrated: true, settings: { displayMode: 'both', showButtons: true, engine: 'auto', sourceLang: 'auto', targetCode: 'zh', uiLang: 'en', autoTranslate: false, dataConsent: new URLSearchParams(location.search).get('shot') === 'consent' ? '' : 'granted' },
         ...(new URLSearchParams(location.search).get('shot') === 'corrupt'
           ? { panelState: { mode: 'tucked', rect: { left: 99999, top: -500, width: 99999, height: 99999 },
               edge: 'nowhere', iconEdge: 'nowhere', iconTop: 99999, view: 'bogus' } } : {}) },
@@ -276,6 +276,34 @@ const clickByText = (root, text) => {
     window.__checks.genericTrColor = getComputedStyle(gtr).color;
     window.__checks.genericStatusAfter = gpanel.querySelector('.pl-pn-status').textContent;
     window.__checks.genericPanelHeight = Math.round(gpanel.getBoundingClientRect().height);
+    window.__done = true; document.title = 'FIXTURE-DONE ' + JSON.stringify(window.__checks); return;
+  }
+  if (shot === 'consent') {
+    window.__checks = {};
+    await waitFor(() => !!deep(document, '.pl-consent'), 4000);
+    const card = deep(document, '.pl-consent');
+    window.__checks.consentCardShown = !!card;
+    window.__checks.consentText = card ? card.textContent.replace(/\s+/g, ' ').slice(0, 400) : '';
+    window.__checks.noBarsBeforeConsent = deepAll(document, '.pl-bar').length === 0;
+    window.__checks.noTranslationBeforeConsent = deepAll(document, '.pl-tr').length === 0;
+    window.__checks.noAiCallsBeforeConsent = window.__fixtureLog.length === 0;
+    // Decline first: stays inactive.
+    card.querySelector('.pl-consent-decline').click();
+    await wait(400);
+    window.__checks.declinedStored = chrome.storage.local._data.settings.dataConsent === 'declined';
+    window.__checks.stillNoBarsAfterDecline = deepAll(document, '.pl-bar').length === 0;
+    // Edge circle reopens the card; agreeing activates.
+    deep(document, '#pl-panel-tab').click();
+    await waitFor(() => !!deep(document, '.pl-consent'), 3000);
+    window.__checks.reopenedAfterDecline = !!deep(document, '.pl-consent');
+    if (new URLSearchParams(location.search).get('hold')) {
+      window.__done = true; document.title = 'FIXTURE-DONE ' + JSON.stringify(window.__checks); return;
+    }
+    deep(document, '.pl-consent-agree').click();
+    await waitFor(() => deepAll(document, '.pl-bar').length >= 3, 6000);
+    window.__checks.grantedStored = chrome.storage.local._data.settings.dataConsent === 'granted';
+    window.__checks.barsAfterConsent = deepAll(document, '.pl-bar').length;
+    window.__checks.cardGoneAfterConsent = !deep(document, '.pl-consent');
     window.__done = true; document.title = 'FIXTURE-DONE ' + JSON.stringify(window.__checks); return;
   }
   if (shot === 'corrupt') {
