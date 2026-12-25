@@ -286,9 +286,12 @@
     "engineOwn": "My AI",
     "engineOwnDesc": "Translate with the model you configure in Settings. Usually better quality; needs a key and quota.",
     "language": "Language",
-    "languageNote": "Translation only happens when you click, and only on content already shown on the page. After changing language, the next Translate click re-translates in the new language. Each translation can switch engine individually.",
+    "languageNote": "Language settings apply to both Chrome's built-in translation and your own AI (a custom target language is AI-only). Auto-translate is on by default, into your browser language, and only on content already shown on the page. Changing the language automatically re-translates what's already translated on the page. Each translation can also switch engine individually.",
     "sourceLanguage": "Source language",
-    "targetLanguage": "Translate into"
+    "targetLanguage": "Translate into",
+    "aiConfigured": "Your AI is configured ({{model}}). Language settings above apply to it too.",
+    "aiNotConfigured": "Your AI is not configured yet. Add a provider, Base URL, model and API key in Settings.",
+    "goAiSettings": "Go to AI settings"
   },
   "translation": {
     "bodyLabel": "Body",

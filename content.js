@@ -2334,6 +2334,9 @@ function renderSettings() {
   source.value = s.sourceLang || 'auto';
   panel.querySelectorAll('.pl-set-engine button').forEach((b) =>
     b.classList.toggle('pl-on', b.dataset.engine === (s.engine || 'auto')));
+  // Language-pack status/download only for built-in/auto, not My AI.
+  const packBlock = q('.pl-pack-block');
+  if (packBlock) packBlock.style.display = s.engine === 'own' ? 'none' : '';
   panel.querySelectorAll('[data-mode]').forEach((b) =>
     b.classList.toggle('pl-on', b.dataset.mode === state.mode));
   const autoEl = q('.pl-set-auto');
@@ -2630,22 +2633,26 @@ function buildCollection() {
           <select class="pl-set-uilang">
             <option value="en">English</option><option value="zh">中文</option><option value="ja">日本語</option>
           </select></div>
+        <div class="pl-pn-sec">${t('translateTab.language')}</div>
         <div class="pl-set-field"><span>${t('settings.targetLanguage')}</span>
           <select class="pl-set-target"></select></div>
         <div class="pl-set-field"><span>${t('settings.sourceLanguage')}</span>
           <select class="pl-set-source"></select></div>
+        <p class="pl-pn-note">${t('translateTab.languageNote')}</p>
         <div class="pl-set-field"><span>${t('settings.engine')}</span>
           <div class="pl-seg pl-set-engine">
             <button data-engine="auto">${t('translateTab.engineAuto')}</button>
             <button data-engine="builtin">${t('translateTab.engineBuiltin')}</button>
             <button data-engine="own">${t('translateTab.engineOwn')}</button>
           </div></div>
-        <div class="pl-pn-sec">${t('settings.packStatus')}</div>
-        <div class="pl-set-status pl-set-pack"></div>
-        <div class="pl-pn-row">
-          <button class="pl-btn" data-act="download-pack">${t('settings.packDownload')}</button>
+        <div class="pl-pack-block">
+          <div class="pl-pn-sec">${t('settings.packStatus')}</div>
+          <div class="pl-set-status pl-set-pack"></div>
+          <div class="pl-pn-row">
+            <button class="pl-btn" data-act="download-pack">${t('settings.packDownload')}</button>
+          </div>
+          <div class="pl-set-dlslot"></div>
         </div>
-        <div class="pl-set-dlslot"></div>
         <div class="pl-pn-sec">${t('settings.aiService')}</div>
         <div class="pl-set-field"><span>${t('settings.aiService')}</span>
           <select class="pl-set-provider"></select></div>
@@ -2729,9 +2736,15 @@ function buildCollection() {
   q('.pl-set-target').addEventListener('change', (e) => {
     const code = e.target.value;
     const preset = Core.LANG_PRESETS.find((l) => l.code === code);
-    saveSettings({ targetCode: code, targetCustom: '', targetLang: preset ? preset.name : code });
     state.builtinReady.clear();
-    refreshPackStatus();
+    if (preset) {
+      // Same as the orange-circle language menu: save + automatically
+      // re-translate what's already translated on the page.
+      selectTargetLanguage(preset).then(refreshPackStatus);
+    } else {
+      saveSettings({ targetCode: code, targetCustom: '', targetLang: code });
+      refreshPackStatus();
+    }
   });
   q('.pl-set-source').addEventListener('change', (e) => {
     saveSettings({ sourceLang: e.target.value });

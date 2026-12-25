@@ -58,7 +58,7 @@
         <label class="switch"><input type="checkbox" id="showSelection"><span class="slider"></span></label>
       </div>
       <div class="feature-row">
-        <div><div class="ft-title" data-i18n="panel.autoTranslate">Auto-translate new content</div><div class="ft-desc" data-i18n="panel.autoTranslateDesc">Translate replies as they load or expand. Off by default; never scrolls or expands anything for you.</div></div>
+        <div><div class="ft-title" data-i18n="panel.autoTranslate">Auto-translate new content</div><div class="ft-desc" data-i18n="panel.autoTranslateDesc">Translate visible posts and replies automatically as they load or expand. On by default; never scrolls or expands anything for you.</div></div>
         <label class="switch"><input type="checkbox" id="autoTranslate"><span class="slider"></span></label>
       </div>
       <div class="field"><span data-i18n="reading.displayMode">Display mode</span>
@@ -90,6 +90,15 @@
 
   <section class="panel" data-panel="translate" hidden>
     <div class="card">
+      <h3 data-i18n="translateTab.language">Language</h3>
+      <label class="field"><span data-i18n="translateTab.sourceLanguage">Source language</span><select id="sourceLang"></select></label>
+      <label class="field"><span data-i18n="translateTab.targetLanguage">Translate into</span><select id="targetLang"></select></label>
+      <label class="field"><span data-i18n="translateTab.customTarget">Custom target language (optional)</span>
+        <input id="targetCustom" type="text" spellcheck="false" data-i18n-placeholder="translateTab.customTargetPlaceholder" placeholder="Language code like vi, or a name like Vietnamese (AI only)">
+      </label>
+      <p class="note" data-i18n="translateTab.languageNote">Language settings apply to both Chrome's built-in translation and your own AI (a custom target language is AI-only). Auto-translate is on by default, into your browser language.</p>
+    </div>
+    <div class="card">
       <h3 data-i18n="translateTab.engine">Translation engine</h3>
       <div class="presets" id="enginePresets"></div>
       <p class="note" id="engineNote"></p>
@@ -98,15 +107,10 @@
         <button class="btn primary" id="downloadPack" data-i18n="settings.packDownload" hidden>Download language pack</button>
       </div>
       <button class="linklike" id="checkBuiltin" data-i18n="translateTab.checkBuiltin">Check built-in translation availability</button>
-    </div>
-    <div class="card">
-      <h3 data-i18n="translateTab.language">Language</h3>
-      <label class="field"><span data-i18n="translateTab.sourceLanguage">Source language</span><select id="sourceLang"></select></label>
-      <label class="field"><span data-i18n="translateTab.targetLanguage">Translate into</span><select id="targetLang"></select></label>
-      <label class="field"><span data-i18n="translateTab.customTarget">Custom target language (optional)</span>
-        <input id="targetCustom" type="text" spellcheck="false" data-i18n-placeholder="translateTab.customTargetPlaceholder" placeholder="Language code like vi, or a name like Vietnamese (AI only)">
-      </label>
-      <p class="note" data-i18n="translateTab.languageNote">Translation only happens when you click, and only on content already shown on the page.</p>
+      <div class="status" id="aiEngineStatus" aria-live="polite" hidden></div>
+      <div class="row">
+        <button class="btn ghost" id="goAiSettings" data-i18n="translateTab.goAiSettings" hidden>Go to AI settings</button>
+      </div>
     </div>
   </section>
 

@@ -41,6 +41,27 @@ function renderEngines() {
     wrap.appendChild(b);
   }
   $('engineNote').textContent = ENGINES[settings.engine] ? ENGINES[settings.engine].desc() : '';
+  renderEngineExtras();
+}
+
+/* Built-in pack status/download/check only make sense for the built-in
+   or auto engine. With "My AI" selected they are irrelevant noise —
+   show the AI configuration state and a way to Settings instead. */
+function renderEngineExtras() {
+  const own = settings.engine === 'own';
+  $('builtinStatus').hidden = own;
+  $('checkBuiltin').hidden = own;
+  if (own) $('downloadPack').hidden = true;
+  const ai = $('aiEngineStatus');
+  ai.hidden = !own;
+  $('goAiSettings').hidden = !own;
+  if (own) {
+    const configured = !!(settings.baseUrl && settings.model);
+    ai.textContent = configured
+      ? t('translateTab.aiConfigured', { model: settings.model })
+      : t('translateTab.aiNotConfigured');
+    ai.className = 'status ' + (configured ? 'ok' : 'err');
+  }
 }
 
 function renderLanguages() {
@@ -69,6 +90,7 @@ function builtinStatusText(status) {
 }
 let packInfo = { source: '', target: '' };
 function checkBuiltin() {
+  if (settings.engine === 'own') { renderEngineExtras(); return; }
   const el = $('builtinStatus');
   el.textContent = t('translateTab.checkingBuiltin');
   if (typeof chrome === 'undefined' || !chrome.runtime) { el.textContent = ''; return; }
@@ -298,6 +320,7 @@ $('downloadPack').onclick = async () => {
 };
 $('targetCustom').addEventListener('change', async () => { collect(); await chrome.storage.local.set({ settings }); checkBuiltin(); });
 $('checkBuiltin').onclick = async () => { collect(); await chrome.storage.local.set({ settings }); checkBuiltin(); };
+$('goAiSettings').onclick = () => document.querySelector('[data-tab="settings"]')?.click();
 $('saveBtn').onclick = () => save($('aiStatus'));
 $('savePolish').onclick = () => save($('polishStatus'));
 for (const id of ['sourceLang', 'targetLang', 'showButtons', 'showSelection', 'autoTranslate', 'templateStyle', 'templateRatio']) {
