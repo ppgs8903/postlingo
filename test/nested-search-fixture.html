@@ -65,6 +65,10 @@ if (shot === 'search') {
     root.innerHTML = '<span>标题 · 内置</span><span class="pl-tr-text">News removed from YouTube</span>';
     dupCard.insertBefore(h, dupCard.querySelector('.content'));
   }
+} else if (shot === 'drag') {
+  wrap.innerHTML = '<shreddit-comment author="a" depth="0" permalink="/r/test/comments/x/y/d1/">'
+    + '<div class="meta">u/a</div><div slot="comment"><div class="md" id="t1_d1-comment-rtjson-content">'
+    + '<p>A long enough English reply to translate on this page here.</p></div></div></shreddit-comment>';
 } else if (shot === 'collapsed') {
   wrap.innerHTML = `
    <shreddit-comment author="ISellMandarins" depth="0" score="6"
@@ -81,7 +85,8 @@ if (shot === 'search') {
     'Hola de nuevo, otra respuesta en espanol que espera el paquete.',
     'English reply three at the very end of the thread here.',
     '👍',
-    '这是一条中文评论，不应该出现错误框。'];
+    '这是一条中文评论，不应该出现错误框。',
+    'same'];
   wrap.innerHTML = texts.map((tx, i) => `
    <shreddit-comment author="user_${i}" depth="0" score="1" permalink="/r/test/comments/x/y/m${i}/">
      <div class="meta">u/user_${i}</div>
@@ -134,6 +139,13 @@ window.chrome = {
             listeners.forEach((fn) => fn({ type: 'cancelled', id: msg.id })); return; }
           if (msg.type !== 'ai') return;
           window.__log.push(msg.task + ':' + (msg.payload.text || msg.payload.title || '').slice(0, 40));
+          if ((msg.payload.text || '').trim() === 'same' &&
+              msg.payload.sourceLangOverride !== 'en') {
+            setTimeout(() => listeners.forEach((fn) => fn({ type: 'error', id: msg.id,
+              error: 'needs download', code: 'needs-download',
+              sourceLanguage: 'fr', targetLanguage: 'zh' })), 40);
+            return;
+          }
           if ((msg.payload.text || '').includes('中文评论')) {
             setTimeout(() => listeners.forEach((fn) => fn({ type: 'error', id: msg.id,
               error: '内置翻译不支持 zh-Hans → zh 这个语言对', code: 'unsupported-pair',
@@ -157,7 +169,7 @@ window.chrome = {
           const tick = () => { if (cancelled) return;
             if (i < chunks.length) { listeners.forEach((fn) => fn({ type: 'delta', id: msg.id, delta: chunks[i++] }));
               setTimeout(tick, shot === 'progress' ? 600 : 60); }
-            else listeners.forEach((fn) => fn({ type: 'done', id: msg.id, text, engineUsed: 'builtin' })); };
+            else listeners.forEach((fn) => fn({ type: 'done', id: msg.id, text, engineUsed: 'builtin', sourceLanguage: (msg.payload.text || '').includes('Hola') ? 'es' : 'en' })); };
           setTimeout(tick, shot === 'progress' ? 600 : 60);
         } }; },
     sendMessage: (msg, cb) => cb && cb({ ok: true, status: 'available', sourceLanguage: 'en', targetLanguage: 'zh' }),
@@ -186,7 +198,7 @@ const deepAll = (root, sel) => { const out = [];
     if (bar) { sawProgress = true; progressText = bar.textContent.trim(); }
     const trs = deepAll(document, '.pl-tr-text').filter((e) => e.textContent.includes('译文') || e.textContent.includes('为什么验证'));
     const want = shot === 'search' || shot === 'mixed' ? 3
-      : shot === 'searchdup' || shot === 'collapsed' ? 1 : 5;
+      : shot === 'searchdup' || shot === 'collapsed' || shot === 'drag' ? 1 : 5;
     if (trs.length >= want) break;
     await wait(80);
   }
@@ -194,7 +206,31 @@ const deepAll = (root, sel) => { const out = [];
   checks.sawProgress = sawProgress;
   checks.progressText = progressText;
   checks.progressHiddenAfter = !deepAll(document, '.pl-top-progress.pl-on').length;
-  if (shot === 'collapsed') {
+  if (shot === 'drag') {
+    const tab = deepAll(document, '#pl-panel-tab')[0];
+    const r = tab.getBoundingClientRect();
+    const cx = r.left + 28, cy = r.top + 28;
+    const ev = (type, x, y) => tab.dispatchEvent(new PointerEvent(type,
+      { bubbles: true, composed: true, pointerId: 7, button: 0, clientX: x, clientY: y }));
+    ev('pointerdown', cx, cy);
+    ev('pointermove', cx - 40, cy + 30);
+    await wait(120);
+    checks.transformDuringDrag = tab.style.transform;
+    checks.draggingClass = tab.classList.contains('pl-dragging');
+    checks.transitionDuringDrag = getComputedStyle(tab).transitionProperty;
+    ev('pointermove', cx - 220, cy + 120);
+    await wait(900); // past the 600ms long-press: panel must NOT open
+    const panel = deepAll(document, '#pl-panel')[0];
+    checks.panelOpenedDuringDrag = !!panel &&
+      getComputedStyle(panel).display !== 'none' && panel.getClientRects().length > 0;
+    ev('pointerup', cx - 220, cy + 120);
+    tab.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+    await wait(400);
+    checks.langMenuAfterDrag = deepAll(document, '.pl-langmenu').length;
+    checks.transformAfterRelease = tab.style.transform;
+    checks.snappedEdge = tab.dataset.edge;
+    checks.tabLeft = Math.round(tab.getBoundingClientRect().left);
+  } else if (shot === 'collapsed') {
     const comment = document.querySelector('shreddit-comment');
     const hosts = () => [...comment.querySelectorAll('.pl-host')];
     checks.translatedBefore = deepAll(document, '.pl-tr-text')
@@ -230,6 +266,18 @@ const deepAll = (root, sel) => { const out = [];
         deepAll(document, '.pl-tr-text').filter((e) => e.textContent.includes('Hola')).length < 2) await wait(80);
     checks.esTranslatedAfterPack = deepAll(document, '.pl-tr-text')
       .filter((e) => e.textContent.includes('Hola')).length;
+    const t2 = Date.now();
+    while (Date.now() - t2 < 8000 &&
+        !deepAll(document, '.pl-tr-text').some((e) => e.textContent.includes('same'))) await wait(80);
+    checks.sameTranslated = deepAll(document, '.pl-tr-text')
+      .filter((e) => e.textContent.includes('same')).length;
+    const sameComment = [...document.querySelectorAll('shreddit-comment')].at(-1);
+    checks.sameBarButtons = [...(sameComment
+      ?.querySelector('.pl-host[data-pl-kind="bar"]')?.shadowRoot
+      ?.querySelectorAll('button') || [])].map((b) => b.textContent);
+    checks.bars = document.querySelectorAll('.pl-host[data-pl-kind="bar"]').length;
+    checks.frPackCards = deepAll(document, '.pl-dlcard')
+      .filter((e) => e.textContent.includes('fr')).length;
     checks.errorBoxes = deepAll(document, '.pl-err').length;
     checks.emojiSent = window.__log.some((l) => l.includes('👍'));
     checks.emojiBoxes = deepAll(document, '.pl-tr-text')

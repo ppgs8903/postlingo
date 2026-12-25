@@ -151,6 +151,28 @@ function looksLikeTarget(text, code) {
   return false;
 }
 
+/* Short/ambiguous text ("same", "lol thanks"): language detection on a
+   few characters misfires (same -> fr) and must never trigger a
+   language-pack download card. Such items reuse the page's dominant
+   source language, or skip silently in auto mode. */
+function isShortText(text) {
+  const tx = String(text || '').trim();
+  const letters = (tx.match(/\p{L}/gu) || []).length;
+  const words = tx.split(/\s+/).filter(Boolean).length;
+  return letters < 12 || words <= 2;
+}
+function recordDominantSource(source, sampleText) {
+  const norm = Core.normalizeLangTag(source || '');
+  if (!norm || isShortText(sampleText)) return;
+  // Majority wins: a couple of Spanish replies must not flip the page
+  // language away from the English majority.
+  state.dominantCounts[norm] = (state.dominantCounts[norm] || 0) + 1;
+  if (!state.dominantSource ||
+      state.dominantCounts[norm] > (state.dominantCounts[state.dominantSource] || 0)) {
+    state.dominantSource = norm;
+  }
+}
+
 const state = {
   settings: { ...Core.DEFAULTS },
   mode: 'both',
@@ -161,6 +183,8 @@ const state = {
   url: location.href,
   view: 'translate', // translate | collection | settings | polish | image
   builtinReady: new Set(), // "source>target" pairs known downloaded
+  dominantSource: '', // page's main source lang (from longer items); short items reuse it
+  dominantCounts: {},
   pendingRetries: [], // fns to run when a language pack finishes downloading
   pageStats: { posts: 0, comments: 0, updatedAt: 0 },
   packStatus: { state: 'unknown', source: '', target: '' },
@@ -418,11 +442,12 @@ details.pl-pn-edit summary{cursor:pointer;font-size:12px;font-weight:700}
 .pl-selpop .pl-relink{display:inline-block;margin-top:5px;background:none;border:none;padding:0;
   font-size:11px;font-weight:700;color:var(--pl-accent);cursor:pointer;font-family:inherit}
 /* Language-pack download card (inside translation box / panel) */
-.pl-dlcard{white-space:normal}
+.pl-tr.pl-dlcard{white-space:normal;padding:8px 12px;margin:8px 0}
+.pl-dlcard .pl-lbl{margin-bottom:3px}
 .pl-dlcard .pl-dl-title{font-weight:800;font-size:13.5px;color:var(--pl-text)}
 .pl-dlcard .pl-dl-desc{font-size:12px;line-height:1.55;color:var(--pl-muted);margin-top:3px}
 .pl-dlcard .pl-dl-row{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}
-.pl-dlcard .pl-dl-row .pl-btn{flex:0 1 auto;padding:7px 14px}
+.pl-dlcard .pl-dl-row .pl-btn{flex:0 1 auto;padding:5px 12px;font-size:12px}
 .pl-dl-frame{display:block;width:100%;height:308px;border:1px solid var(--pl-border);
   border-radius:12px;margin-top:9px;background:var(--pl-bg)}
 .pl-set-dlslot:empty{display:none}
@@ -838,7 +863,7 @@ function aiCall(task, payload, onDelta, onStatus) {
       if (msg.id !== id) return;
       if (msg.type === 'delta' && onDelta) onDelta(msg.delta);
       else if (msg.type === 'status' && onStatus) onStatus(msg.text);
-      else if (msg.type === 'done') { settled = true; port.disconnect(); resolve({ text: msg.text, engineUsed: msg.engineUsed || 'own' }); }
+      else if (msg.type === 'done') { settled = true; port.disconnect(); resolve({ text: msg.text, engineUsed: msg.engineUsed || 'own', sourceLanguage: msg.sourceLanguage || '' }); }
       else if (msg.type === 'cancelled') { settled = true; port.disconnect(); reject(Object.assign(new Error(t('errors.cancelled')), { code: 'cancelled' })); }
       else if (msg.type === 'error') {
         settled = true; port.disconnect();
@@ -1484,12 +1509,13 @@ async function detectSourceLocal(text) {
    that called us supplies the gesture). Returns {result} on success,
    {needsDownload:{source,target}} if create() still demands a gesture,
    or null when this path doesn't apply (fall through to background). */
-async function tryDirectBuiltin(item, body, onProgress) {
+async function tryDirectBuiltin(item, body, onProgress, sourceOverride) {
   if (typeof Translator === 'undefined') return null;
   const target = Core.normalizeLangTag(Core.resolveTarget(state.settings, browserLang()).code);
   if (!target) return null;
   const sample = item.kind === 'post' ? (item.title || body) : body;
-  const source = await detectSourceLocal(sample);
+  const source = sourceOverride || await detectSourceLocal(sample);
+  recordDominantSource(source, sample);
   if (!source) return null; // background/offscreen can detect instead
   if (source === target) {
     return { result: { title: item.title || '', body } };
@@ -1571,7 +1597,7 @@ function packStatusLabel() {
 
 /* Is the built-in pack ready, or does it need the one-time download?
    Returns {state:'ready'|'needs-download'|'unknown', source, target}. */
-async function builtinPreflight(sampleText) {
+async function builtinPreflight(sampleText, sourceOverride) {
   const target = Core.normalizeLangTag(Core.resolveTarget(state.settings, browserLang()).code);
   const done = (o) => { state.packStatus = o; updateSummary(); return o; };
   if (!target) return done({ state: 'unknown', source: '', target });
@@ -1579,7 +1605,8 @@ async function builtinPreflight(sampleText) {
     return done({ state: 'ready', source: '', target });
   }
   if (typeof Translator !== 'undefined') {
-    const source = await detectSourceLocal(sampleText);
+    const source = sourceOverride || await detectSourceLocal(sampleText);
+    recordDominantSource(source, sampleText);
     if (source) {
       if (source === target) return done({ state: 'ready', source, target });
       try {
@@ -1599,7 +1626,9 @@ async function builtinPreflight(sampleText) {
   }
   const res = await sendRuntimeMessage({
     type: 'postlingo-builtin-availability', sampleText: sampleText || '',
+    sourceLang: sourceOverride || undefined,
   });
+  if (res?.sourceLanguage) recordDominantSource(res.sourceLanguage, sampleText);
   if (!res) return done({ state: 'unknown', source: '', target });
   const source = res.sourceLanguage || '';
   if (res.status === 'downloadable' || res.status === 'downloading') {
@@ -1825,6 +1854,21 @@ async function translateItemInner(item, btn, engineOverride, opts = {}) {
   if (!titleHasLetters && !bodyHasLetters) {
     return { ok: true, skipped: true };
   }
+  // Short/ambiguous ("same"): detection misfires and must not trigger
+  // a pack download card. Reuse the page's dominant source language;
+  // in auto mode with none known yet, defer silently (queue retries
+  // once longer items have established it, then skips for good).
+  const sampleText = item.kind === 'post'
+    ? ((item.title || '') + ' ' + body).trim() : body;
+  const shortItem = isShortText(sampleText);
+  const sourceOverride = shortItem &&
+      (!state.settings.sourceLang || state.settings.sourceLang === 'auto')
+    ? state.dominantSource : '';
+  if (shortItem && opts.quiet && !sourceOverride &&
+      (!state.settings.sourceLang || state.settings.sourceLang === 'auto') &&
+      (state.settings.engine || 'auto') !== 'own' && !engineOverride) {
+    return { ok: true, skipped: true, deferredShort: true };
+  }
 
   const requestedEngine = engineOverride || state.settings.engine || 'auto';
   const target = Core.resolveTarget(state.settings, browserLang());
@@ -1925,9 +1969,9 @@ async function translateItemInner(item, btn, engineOverride, opts = {}) {
   const oldLabel = btn.textContent;
   const cardHost = bodyBox?.box || titleBox?.box;
   const showCard = (info) => {
-    if (opts.quiet && state.packCardShown) {
-      // Card already up for another item: defer silently, no box, and
-      // the queue continues with the next item.
+    if (shortItem || (opts.quiet && state.packCardShown)) {
+      // Short text never earns a download card; one card at a time in
+      // auto mode. Defer silently, no box, queue continues.
       if (titleBox) removeUI(titleBox.box);
       if (bodyBox) removeUI(bodyBox.box);
       item.trBoxes = [];
@@ -1953,14 +1997,14 @@ async function translateItemInner(item, btn, engineOverride, opts = {}) {
       const text = t('download.downloading', { percent });
       if (bodyBox) bodyBox.text.textContent = text;
       else if (titleBox) titleBox.text.textContent = text;
-    });
+    }, sourceOverride);
     if (direct?.result) { finish(direct.result, 'builtin'); return { ok: true }; }
     if (direct?.needsDownload) {
       if (requestedEngine === 'auto' && hasOwnAI()) {
         setLastStatus(t('panel.fallbackAiStatus'));
       } else return showCard(direct.needsDownload);
     } else {
-      const pre = await builtinPreflight(item.kind === 'post' ? (item.title || body) : body);
+      const pre = await builtinPreflight(item.kind === 'post' ? (item.title || body) : body, sourceOverride);
       if (pre.state === 'needs-download') {
         if (requestedEngine === 'auto' && hasOwnAI()) {
           setLastStatus(t('panel.fallbackAiStatus'));
@@ -1976,16 +2020,17 @@ async function translateItemInner(item, btn, engineOverride, opts = {}) {
   let acc = '';
   const onStatus = (text) => { if (bodyBox) bodyBox.text.textContent = text; };
   const call = item.kind === 'post'
-    ? aiCall('translate-post', { title: item.title, body, engineOverride }, (d) => {
+    ? aiCall('translate-post', { title: item.title, body, engineOverride, sourceLangOverride: sourceOverride }, (d) => {
         acc += d;
         const parts = Core.splitTitleBody(acc);
         if (titleBox && parts.title) titleBox.text.textContent = parts.title;
         if (bodyBox && parts.body) bodyBox.text.textContent = parts.body;
       }, onStatus)
-    : aiCall('translate', { text: body, engineOverride }, (d) => { acc += d; if (bodyBox) bodyBox.text.textContent = acc; }, onStatus);
+    : aiCall('translate', { text: body, engineOverride, sourceLangOverride: sourceOverride }, (d) => { acc += d; if (bodyBox) bodyBox.text.textContent = acc; }, onStatus);
   item.busy = call;
   try {
-    const { text: full, engineUsed } = await call;
+    const { text: full, engineUsed, sourceLanguage } = await call;
+    recordDominantSource(sourceLanguage, sampleText);
     const result = item.kind === 'post'
       ? Core.splitTitleBody(full)
       : { title: '', body: full.trim() };
@@ -2437,40 +2482,72 @@ function updateEdgeTab() {
       if (e.button !== 0) return;
       const startX = e.clientX, startY = e.clientY;
       const rect = collectionTab.getBoundingClientRect();
-      const dx = e.clientX - rect.left, dy = e.clientY - rect.top;
-      let moved = false;
+      let lastX = startX, lastY = startY;
+      let dragging = false;
       let longPressed = false;
+      let raf = 0;
+      // Long-press opens the panel ONLY if the pointer stayed put:
+      // crossing the drag threshold cancels it, so dragging can never
+      // pop Settings open mid-drag.
       const longTimer = setTimeout(() => {
-        if (moved) return;
+        if (dragging || Math.hypot(lastX - startX, lastY - startY) > 6) return;
         longPressed = true;
         suppressTabClickAt = Date.now();
         closeLangMenu();
         openCollection();
       }, 600);
+      try { collectionTab.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
+      const applyTransform = () => {
+        raf = 0;
+        const tx = Math.max(-rect.left, Math.min(innerWidth - 56 - rect.left, lastX - startX));
+        const ty = Math.max(-rect.top, Math.min(innerHeight - 56 - rect.top, lastY - startY));
+        collectionTab.style.transform =
+          'translate(' + tx + 'px,' + ty + 'px) scale(1.06)';
+      };
       const move = (ev) => {
-        if (!moved && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 4) return;
-        moved = true;
-        clearTimeout(longTimer);
-        collectionTab.classList.add('pl-dragging');
-        collectionTab.style.right = 'auto';
-        collectionTab.style.left = Math.max(0, Math.min(innerWidth - 56, ev.clientX - dx)) + 'px';
-        collectionTab.style.top = Math.max(0, Math.min(innerHeight - 56, ev.clientY - dy)) + 'px';
+        lastX = ev.clientX; lastY = ev.clientY;
+        if (!dragging) {
+          if (Math.hypot(lastX - startX, lastY - startY) <= 6) return;
+          dragging = true;
+          clearTimeout(longTimer);
+          closeLangMenu();
+          // No transition during drag; move by transform only (no
+          // left/top layout thrash), throttled to animation frames.
+          collectionTab.classList.add('pl-dragging');
+          collectionTab.style.willChange = 'transform';
+        }
+        if (!raf) raf = requestAnimationFrame(applyTransform);
       };
       const up = (ev) => {
         clearTimeout(longTimer);
-        removeEventListener('pointermove', move);
-        removeEventListener('pointerup', up);
-        collectionTab.classList.remove('pl-dragging');
-        if (longPressed || !moved) return; // click handler opens language menu
+        if (raf) cancelAnimationFrame(raf);
+        collectionTab.removeEventListener('pointermove', move);
+        collectionTab.removeEventListener('pointerup', up);
+        collectionTab.removeEventListener('pointercancel', up);
+        if (longPressed || !dragging) {
+          collectionTab.classList.remove('pl-dragging');
+          collectionTab.style.transform = '';
+          collectionTab.style.willChange = '';
+          return; // click handler opens language menu
+        }
+        // Release after drag: snap to nearest edge (transition back on
+        // for the snap only), and suppress the click/language menu.
         tabDraggedAt = Date.now();
-        // Snap to nearest vertical edge (edge snap), remember edge + height.
+        suppressTabClickAt = Date.now();
+        const finalTop = Math.max(8, Math.min(innerHeight - 64,
+          rect.top + Math.max(-rect.top,
+            Math.min(innerHeight - 56 - rect.top, ev.clientY - startY))));
         state.iconEdge = ev.clientX < innerWidth / 2 ? 'left' : 'right';
-        state.iconTop = collectionTab.getBoundingClientRect().top;
+        state.iconTop = finalTop;
+        collectionTab.classList.remove('pl-dragging');
+        collectionTab.style.transform = '';
+        collectionTab.style.willChange = '';
         placeIcon();
         persistCollectionState();
       };
-      addEventListener('pointermove', move);
-      addEventListener('pointerup', up);
+      collectionTab.addEventListener('pointermove', move);
+      collectionTab.addEventListener('pointerup', up);
+      collectionTab.addEventListener('pointercancel', up);
     });
     collectionTab.addEventListener('click', () => {
       if (Date.now() - tabDraggedAt < 250) return; // was a drag, not a click
@@ -3760,6 +3837,15 @@ function queueAutoTranslate(items) {
           deferForPack(item); // skip this one, keep translating the rest
           return;
         }
+        if (res?.deferredShort && !item.shortRetried) {
+          // Short item before the page language is known: retry once
+          // after longer items land, then skip silently for good.
+          item.shortRetried = true;
+          item.autoSeen = false;
+          item.autoRetryAt = Date.now() + 4000;
+          setTimeout(scheduleScan, 4200);
+          return;
+        }
         if (res?.busy || res?.cancelled) {
           // Someone else is translating it (or user cancelled): not a
           // failure, but do not mark it seen forever either.
@@ -3803,6 +3889,7 @@ function resetForNavigation() {
   }
   state.progress.total = 0; state.progress.done = 0;
   state.packDeferred = []; state.packCardShown = false;
+  state.dominantSource = ''; state.dominantCounts = {};
   topProgressEl?.classList.remove('pl-on');
   state.items.clear();
   state.byElement = new WeakMap();

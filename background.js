@@ -163,15 +163,15 @@ async function runTranslation(task, payload, settings, onDelta, onStatus) {
       // Detect the source language ONCE from title+body: detecting the
       // short title alone misfires (names/numbers) and can return the
       // title untranslated while the body translates fine.
-      let sharedSource = '';
-      if ((!settings.sourceLang || settings.sourceLang === 'auto') &&
+      let sharedSource = payload.sourceLangOverride || '';
+      if (!sharedSource && (!settings.sourceLang || settings.sourceLang === 'auto') &&
           payload.title && payload.body) {
         await ensureOffscreen();
         const det = await chrome.runtime.sendMessage({
           target: 'postlingo-offscreen', action: 'detect',
           text: (payload.title + '\n' + payload.body).slice(0, 2000),
         }).catch(() => null);
-        if (det?.language) sharedSource = det.language;
+        if (!sharedSource && det?.language) sharedSource = det.language;
       }
       if (payload.title) {
         const t = await builtinTranslateOne(settings, payload.title, onStatus, sharedSource);
@@ -184,9 +184,9 @@ async function runTranslation(task, payload, settings, onDelta, onStatus) {
         parts.push(Core.BODY_MARK + '\n' + b.text);
         if (onDelta) onDelta(parts.join('\n'));
       }
-      return { ok: true, text: parts.join('\n') };
+      return { ok: true, text: parts.join('\n'), sourceLanguage: sharedSource };
     }
-    const r = await builtinTranslateOne(settings, payload.text || '', onStatus);
+    const r = await builtinTranslateOne(settings, payload.text || '', onStatus, payload.sourceLangOverride || '');
     if (r.ok && onDelta) onDelta(r.text);
     return r;
   };
@@ -194,7 +194,7 @@ async function runTranslation(task, payload, settings, onDelta, onStatus) {
   let res;
   try { res = await builtin(); }
   catch { res = { ok: false, code: 'unavailable', error: t('errors.builtinUnavailable') }; }
-  if (res.ok) return { text: res.text, engineUsed: 'builtin' };
+  if (res.ok) return { text: res.text, engineUsed: 'builtin', sourceLanguage: res.sourceLanguage || '' };
   // Auto + configured AI: never stall on the built-in pack — use the AI.
   if (engine === 'auto' && hasOwnAI(settings)) {
     if (onStatus) onStatus(t('errors.builtinFallback'));
@@ -238,16 +238,16 @@ chrome.runtime.onConnect.addListener((port) => {
       const onStatus = (text) => {
         try { port.postMessage({ type: 'status', id: msg.id, text }); } catch { /* port closed */ }
       };
-      let full, engineUsed = 'own';
+      let full, engineUsed = 'own', sourceLanguage = '';
       if (msg.task === 'translate' || msg.task === 'translate-post') {
-        ({ text: full, engineUsed } = await runTranslation(msg.task, payload, settings, onDelta, onStatus));
+        ({ text: full, engineUsed, sourceLanguage } = await runTranslation(msg.task, payload, settings, onDelta, onStatus));
       } else {
         // Polish / condense always use the user's own AI.
         validate(settings);
         const messages = buildMessages(msg.task, payload, settings);
         full = await streamChat(settings, messages, controller.signal, onDelta);
       }
-      try { port.postMessage({ type: 'done', id: msg.id, text: full, engineUsed }); } catch { /* port closed */ }
+      try { port.postMessage({ type: 'done', id: msg.id, text: full, engineUsed, sourceLanguage }); } catch { /* port closed */ }
     } catch (e) {
       const aborted = e.name === 'AbortError';
       try {
