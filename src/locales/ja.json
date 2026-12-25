@@ -212,8 +212,7 @@
   },
   "presets": {
     "custom": "カスタム",
-    "ollamaLocal": "Ollama（ローカル）",
-    "openaiCompatible": "OpenAI 互換"
+    "ollamaLocal": "Ollama（ローカル）"
   },
   "reading": {
     "bilingual": "対訳表示",

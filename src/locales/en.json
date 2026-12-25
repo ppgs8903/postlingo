@@ -212,8 +212,7 @@
   },
   "presets": {
     "custom": "Custom",
-    "ollamaLocal": "Ollama (local)",
-    "openaiCompatible": "OpenAI-compatible"
+    "ollamaLocal": "Ollama (local)"
   },
   "reading": {
     "bilingual": "Bilingual view",

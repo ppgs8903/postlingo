@@ -212,8 +212,7 @@
   },
   "presets": {
     "custom": "自定义",
-    "ollamaLocal": "Ollama 本地",
-    "openaiCompatible": "OpenAI 兼容"
+    "ollamaLocal": "Ollama 本地"
   },
   "reading": {
     "bilingual": "双语对照",

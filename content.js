@@ -2311,7 +2311,6 @@ function saveSettings(patch) {
 }
 
 function presetLabel(key) {
-  if (key === 'openai-compatible') return t('presets.openaiCompatible');
   if (key === 'ollama') return t('presets.ollamaLocal');
   if (key === 'custom') return t('presets.custom');
   return Core.PRESETS[key].label;
@@ -2344,7 +2343,7 @@ function renderSettings() {
   const provider = q('.pl-set-provider');
   provider.innerHTML = Object.keys(Core.PRESETS)
     .map((k) => `<option value="${k}">${presetLabel(k)}</option>`).join('');
-  provider.value = s.provider || 'openai-compatible';
+  provider.value = Core.normalizeProvider(s.provider);
   if (document.activeElement !== q('.pl-set-baseurl')) q('.pl-set-baseurl').value = s.baseUrl || '';
   if (document.activeElement !== q('.pl-set-model')) q('.pl-set-model').value = s.model || '';
   if (document.activeElement !== q('.pl-set-apikey')) q('.pl-set-apikey').value = s.apiKey || '';

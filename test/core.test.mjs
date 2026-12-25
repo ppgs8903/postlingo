@@ -100,3 +100,26 @@ assert.ok(Core.resolveTarget({}, 'fr-FR').code === 'fr', 'target fr');
 assert.ok(Core.resolveTarget({}, 'xx-YY').code === 'en', 'target unsupported->en');
 assert.ok(Core.resolveTarget({ targetCode: 'ko' }, 'ja-JP').code === 'ko', 'explicit target preserved');
 console.log('defaults/locale tests passed');
+
+// Provider presets: overseas + existing, URLs valid, exact-origin permission
+const expectedPresets = {
+  openai: 'https://api.openai.com/v1',
+  anthropic: 'https://api.anthropic.com/v1',
+  gemini: 'https://generativelanguage.googleapis.com/v1beta/openai',
+  xai: 'https://api.x.ai/v1',
+  groq: 'https://api.groq.com/openai/v1',
+  mistral: 'https://api.mistral.ai/v1',
+  deepseek: 'https://api.deepseek.com/v1',
+  openrouter: 'https://openrouter.ai/api/v1',
+  ollama: 'http://localhost:11434/v1',
+};
+for (const [key, url] of Object.entries(expectedPresets)) {
+  assert.equal(Core.PRESETS[key]?.baseUrl, url, key);
+  assert.equal(Core.validateBaseUrl(url).ok, true, key);
+  assert.equal(Core.originPattern(url), new URL(url).origin + '/*', key);
+  assert.equal(Core.normalizeEndpoint(url, 'chat'), url + '/chat/completions', key);
+}
+assert.ok(Core.PRESETS.custom && Core.PRESETS.custom.baseUrl === '');
+assert.equal(Core.normalizeProvider('openai-compatible'), 'openai');
+assert.equal(Core.normalizeProvider('anthropic'), 'anthropic');
+console.log('provider preset tests passed');

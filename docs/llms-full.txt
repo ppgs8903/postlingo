@@ -27,7 +27,7 @@ PostLingo is an independent personal tool, not affiliated with Reddit, Inc. It w
 Two engines are supported, and the user chooses:
 
 1. Chrome's built-in Translator API. Translation runs on-device after a one-time language-pack download per language pair. Fast and free; good for scrolling feeds. If a pack is not downloaded yet, PostLingo shows an inline "Download & translate" card; the click starts the download (Chrome requires a user gesture), progress shows in place, and the pending translation resumes automatically. No new tab or window is opened.
-2. The user's own AI provider, any OpenAI-compatible endpoint (presets for OpenAI-compatible, DeepSeek, OpenRouter, local Ollama, and custom). Better with context, slang, and long threads. AI polish and AI image-condensing use this engine.
+2. The user's own AI provider, any OpenAI-compatible endpoint (presets for OpenAI, Anthropic Claude, Google Gemini, xAI Grok, Groq, Mistral, DeepSeek, OpenRouter, local Ollama, and custom; suggested model names are editable). Better with context, slang, and long threads. AI polish and AI image-condensing use this engine.
 
 Engine setting: Auto (built-in first, fall back to the user's AI), Built-in only, or My AI only. Target language is selectable in Settings or from the edge-button language menu; nothing is hardcoded. Source language is auto-detected with manual override. The interface itself ships in English (default), Chinese, and Japanese, switchable live, separate from the translation target language.
 

@@ -123,7 +123,8 @@ Unzip, open `chrome://extensions`, enable **Developer mode**, click **Load unpac
     shown in the popup; it runs through an offscreen document because the
     API is unavailable in service workers.
   - Settings: interface language (English default / 中文 / 日本語), your AI
-    service (OpenAI-compatible / DeepSeek / OpenRouter / Ollama (local) /
+    service (OpenAI / Anthropic Claude / Google Gemini / xAI Grok / Groq /
+    Mistral / DeepSeek / OpenRouter / Ollama (local) /
     Custom presets, or Base URL + model + API key; saving requests
     permission for that AI domain; Test connection hits `/models` and
     costs nothing), polish prompt, image template, theme

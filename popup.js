@@ -13,7 +13,6 @@ const POLISH_PRESETS = [
 ];
 
 function presetLabel(key) {
-  if (key === 'openai-compatible') return t('presets.openaiCompatible');
   if (key === 'ollama') return t('presets.ollamaLocal');
   if (key === 'custom') return t('presets.custom');
   return Core.PRESETS[key].label;
@@ -160,6 +159,7 @@ async function load() {
   }
   collection = Array.isArray(stored.collection) ? stored.collection : [];
   settings = { ...Core.DEFAULTS, ...(stored.settings || {}) };
+  settings.provider = Core.normalizeProvider(settings.provider);
   if (!stored.settings?.uiLang) settings.uiLang = Core.defaultUiLang(
     (typeof chrome !== 'undefined' && chrome.i18n?.getUILanguage?.()) || navigator.language);
   await I18n.init(settings.uiLang || 'en');

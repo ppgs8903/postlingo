@@ -155,8 +155,11 @@ Test steps:
    Collection (personal read-later list, local only), Settings (interface
    language en/zh/ja, target language, engine, optional own-AI config).
 5. Optional own-AI (bring your own endpoint): PostLingo has no AI server
-   of its own. In Settings the user may enter their own OpenAI-compatible
-   base URL, model, and API key, then "Save"/"Test connection". The base
+   of its own. In Settings the user may pick a provider preset (OpenAI, Anthropic
+   Claude, Google Gemini, xAI Grok, Groq, Mistral, DeepSeek, OpenRouter,
+   local Ollama, or Custom — presets only fill an editable base URL and
+   suggested model) or enter their own OpenAI-compatible base URL, model,
+   and API key, then "Save"/"Test connection". The base
    URL is validated before saving: https only, except http://localhost or
    http://127.0.0.1 for a local Ollama server; every other scheme/host
    combination is rejected with an error and nothing is saved or requested.
