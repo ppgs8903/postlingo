@@ -107,6 +107,14 @@ function bestBodyEl(root, selectors) {
   selectors.forEach((sel, idx) => {
     for (const el of root.querySelectorAll(sel)) {
       if (el.closest('.pl-host')) continue;
+      // Nested replies live INSIDE the parent shreddit-comment: without
+      // an ownership check the parent picks the longest descendant body
+      // (a child's), the scan then claims that body once and skips every
+      // ancestor — middle replies got no bar and no translation.
+      const ownerComment = el.closest('shreddit-comment');
+      if (/^shreddit-comment$/i.test(root.tagName)) {
+        if (ownerComment !== root) continue;
+      } else if (ownerComment) continue;
       if (!isVisible(el) || isObscured(el)) continue;
       const text = extractText(el);
       if (text.length < 2) continue;
@@ -160,6 +168,8 @@ const state = {
   panelHeightUserSet: false,
   pageRun: null, // {done,total,cancelled} while Translate page runs
   autoQueue: Promise.resolve(),
+  progress: { total: 0, done: 0, hideTimer: null }, // top 翻译中 x/y bar
+  navGen: 0, // bumped on SPA navigation; stale queues abort
   packBlocked: false, // auto-translate paused on one download card (no spam)
   panelMode: 'icon', // expanded | tucked | icon (collapsed draggable tab)
   panelRect: null,   // {left, top, width, height?} expanded geometry
@@ -467,6 +477,23 @@ details.pl-pn-edit summary{cursor:pointer;font-size:12px;font-weight:700}
 .pl-set-status.pl-ok{color:#ea580c}
 .pl-set-status.pl-err{color:#ea580c}
 .pl-dl-float{position:fixed;right:84px;bottom:20px;width:min(392px,calc(100vw - 116px));z-index:2147483000}
+.pl-top-progress{position:fixed;top:12px;left:50%;transform:translate(-50%,-8px);
+  display:flex;align-items:center;gap:10px;min-width:min(340px,calc(100vw - 32px));
+  background:var(--pl-surface,#fff);color:var(--pl-text,#1c1917);
+  border:1px solid var(--pl-border,rgba(0,0,0,.18));border-radius:999px;
+  box-shadow:0 10px 28px rgba(0,0,0,.22);padding:8px 14px;pointer-events:none;
+  z-index:2147483001;opacity:0;transition:opacity .18s,transform .18s;
+  --pl-accent:#f97316;--pl-surface:#ffffff;--pl-text:#1c1917;--pl-border:rgba(0,0,0,.18);
+  --pl-border-soft:rgba(0,0,0,.14);--pl-muted:#6b7280;
+  font-family:"Avenir Next","PingFang SC","Microsoft YaHei",system-ui,sans-serif;font-size:12.5px;font-weight:700}
+:host-context([data-pl-theme="dark"]) .pl-top-progress{--pl-surface:#1c1917;--pl-text:#f5f5f4;
+  --pl-border:rgba(255,255,255,.22);--pl-border-soft:rgba(255,255,255,.16);--pl-muted:#a8a29e}
+.pl-top-progress.pl-on{opacity:1;transform:translate(-50%,0)}
+.pl-top-progress .pl-tp-track{flex:1;height:7px;border-radius:999px;
+  background:var(--pl-border-soft);overflow:hidden}
+.pl-top-progress .pl-tp-track i{display:block;height:100%;width:0;background:var(--pl-accent);
+  border-radius:999px;transition:width .25s}
+.pl-top-progress .pl-tp-label{white-space:nowrap}
 .pl-consent{position:fixed;right:84px;bottom:20px;width:min(392px,calc(100vw - 116px));
   background:var(--pl-surface);border:1px solid var(--pl-border);border-radius:16px;
   box-shadow:0 18px 48px rgba(0,0,0,.28);padding:20px 22px;pointer-events:auto;z-index:10}
@@ -587,6 +614,7 @@ function overlay() {
   if (panel) root.appendChild(panel);
   if (collectionTab) root.appendChild(collectionTab);
   if (typeof consentCard !== 'undefined' && consentCard) root.appendChild(consentCard);
+  if (typeof topProgressEl !== 'undefined' && topProgressEl) root.appendChild(topProgressEl);
   return root;
 }
 /* The edge tab must never disappear: if Reddit's re-render removes our
@@ -633,6 +661,60 @@ function toast(text, ms = 2600, success = false) {
   root.appendChild(t);
   requestAnimationFrame(() => t.classList.add('pl-show'));
   setTimeout(() => { t.classList.remove('pl-show'); setTimeout(() => t.remove(), 200); }, ms);
+}
+
+/* ---------- Top translation progress （翻译中 x/y) ----------
+   Translation runs as a queue, so the page must SAY so: a fixed bar at
+   the top counts every queued item (auto-translate + Translate page
+   share one counter) and hides itself when the queue drains. */
+let topProgressEl = null;
+function renderTopProgress() {
+  const pr = state.progress;
+  if (!topProgressEl || !topProgressEl.isConnected) {
+    topProgressEl = document.createElement('div');
+    topProgressEl.className = 'pl-top-progress';
+    topProgressEl.setAttribute('role', 'status');
+    topProgressEl.innerHTML =
+      '<span class="pl-tp-label"></span><span class="pl-tp-track"><i></i></span>';
+    overlay().appendChild(topProgressEl);
+  }
+  const active = pr.total > 0 && pr.done < pr.total;
+  topProgressEl.querySelector('.pl-tp-label').textContent =
+    t('panel.translatingPage', { done: Math.min(pr.done, pr.total), total: pr.total });
+  topProgressEl.querySelector('.pl-tp-track i').style.width =
+    (pr.total ? Math.round(pr.done / pr.total * 100) : 0) + '%';
+  topProgressEl.classList.toggle('pl-on', active || pr.total > 0);
+  if (!active && pr.total > 0 && !pr.hideTimer) {
+    pr.hideTimer = setTimeout(() => {
+      pr.hideTimer = null; pr.total = 0; pr.done = 0;
+      topProgressEl?.classList.remove('pl-on');
+    }, 700);
+  }
+}
+function progressAdd(n) {
+  if (n <= 0) return;
+  const pr = state.progress;
+  if (pr.hideTimer) { clearTimeout(pr.hideTimer); pr.hideTimer = null; }
+  if (pr.done >= pr.total) { pr.total = 0; pr.done = 0; }
+  pr.total += n;
+  renderTopProgress();
+}
+function progressDone() {
+  state.progress.done++;
+  renderTopProgress();
+}
+/* Bounded-concurrency pool: 3 at a time instead of strict sequence
+   (kind enough to rate limits, ~3x faster on comment threads). */
+async function runPool(items, worker, concurrency = 3) {
+  let idx = 0;
+  const lanes = Array.from(
+    { length: Math.min(concurrency, items.length) }, async () => {
+      while (idx < items.length) {
+        const item = items[idx++];
+        await worker(item);
+      }
+    });
+  await Promise.all(lanes);
 }
 
 /* ---------- First-run data disclosure / consent ----------
@@ -800,6 +882,8 @@ function genericBody(root, kind, mdOnly) {
   for (const sel of sels) {
     for (const el of root.querySelectorAll(sel)) {
       if (!isVisible(el) || el.closest('.pl-host,nav,header,footer,aside,form')) continue;
+      const oc = el.closest('shreddit-comment');
+      if (/^shreddit-comment$/i.test(root.tagName) ? oc !== root : !!oc) continue;
       if (kind === 'post' && el.querySelector('h1')) continue;
       const text = extractText(el);
       if (text.length >= 2) return el;
@@ -1151,7 +1235,24 @@ function ensureHostRendered(item, host) {
     parent.insertBefore(host, item.el.nextSibling);
   }
 }
+/* Generic/search cards are CSS grids (thumbnail | content): a host
+   inserted after the title link becomes a grid item and lands in the
+   LEFT column, wrapping the buttons. Generic hosts therefore go at
+   card level as a full-width row below the content (grid-column
+   1 / -1), ordered title-box, bar, body-box. */
+function placeGenericHost(item, host, kind) {
+  host.removeAttribute('slot');
+  host.style.width = '100%';
+  host.style.maxWidth = '100%';
+  host.style.gridColumn = '1 / -1';
+  const card = item.el;
+  const bar = item.barHost?.parentElement === card ? item.barHost : null;
+  if (kind === 'tr-title' && bar) card.insertBefore(host, bar);
+  else if (kind === 'tr-body' && bar) card.insertBefore(host, bar.nextSibling);
+  else card.appendChild(host);
+}
 function placeTitleBox(item, host) {
+  if (item.generic) { placeGenericHost(item, host, 'tr-title'); return; }
   const titleEl = item.titleEl;
   const titleBox = titleEl?.closest?.('[slot="title"]');
   if (titleBox && titleBox !== titleEl && !titleBox.closest('a[href]') &&
@@ -1646,7 +1747,8 @@ async function translateItemInner(item, btn, engineOverride, opts = {}) {
   let bodyBox = body ? makeTrBox(item.kind === 'comment' ? 'comment' : 'body') : null;
   if (bodyBox) {
     tagHost(bodyBox.host, item, 'tr-body');
-    insertBelow(item.bodyEl, bodyBox.host, item.el,
+    if (item.generic) placeGenericHost(item, bodyBox.host, 'tr-body');
+    else insertBelow(item.bodyEl, bodyBox.host, item.el,
       item.kind === 'post' ? 'text-body' : 'comment'); // below the body
     bodyBox.text.textContent = t('translation.translating');
     ensureHostRendered(item, bodyBox.host);
@@ -1939,8 +2041,10 @@ function attachToolbar(item) {
   // the title, above the snippet, never inside the title link); media
   // cards without a body container get it after the title assigned to
   // the text-body slot. Detail/comment: under the body.
-  const bodyContainer = item.feed ? bodyContainerOf(item) : null;
-  if (bodyContainer) {
+  const bodyContainer = item.feed && !item.generic ? bodyContainerOf(item) : null;
+  if (item.generic) {
+    placeGenericHost(item, host, 'bar');
+  } else if (bodyContainer) {
     host.removeAttribute('slot');
     const ref = bodyEl && bodyEl.parentElement === bodyContainer
       ? bodyEl : bodyContainer.firstChild;
@@ -2463,16 +2567,19 @@ async function translatePage(opts = {}) {
   if (state.pageRun) return;
   if (!panel) buildCollection();
   const all = visibleItems();
-  const items = all.filter((i) => !i.translation && !i.translationTitle);
+  const items = all.filter((i) =>
+    !i.translation && !i.translationTitle && !i.queued && !i.busy && !i.starting);
   if (!all.length) {
     setLastStatus(t('panel.noItemsStatus'));
-    toast(t('panel.noItemsStatus'), 4200);
+    if (!opts.silent) toast(t('panel.noItemsStatus'), 4200);
     if (!opts.silent) openCollection('translate');
     return;
   }
   if (!items.length) {
+    // Silent entry run: everything is already queued/translated by
+    // scan's auto-translate — that is success, not a toast.
     setLastStatus(t('panel.alreadyTranslatedStatus', { total: all.length }));
-    toast(t('panel.alreadyTranslatedStatus', { total: all.length }));
+    if (!opts.silent) toast(t('panel.alreadyTranslatedStatus', { total: all.length }));
     return;
   }
   if ((state.settings.engine || 'auto') !== 'own') {
@@ -2543,7 +2650,7 @@ async function translatePageWithEngine(engineOverride, preItems) {
     toast(t('panel.noItemsStatus'), 4200);
     return;
   }
-  const run = { done: 0, total: items.length, cancelled: false, current: null };
+  const run = { done: 0, total: items.length, cancelled: false, currents: new Set() };
   state.pageRun = run;
   const btn = panel.querySelector('[data-act="translate-page"]');
   const progress = panel.querySelector('.pl-pn-progress');
@@ -2560,17 +2667,23 @@ async function translatePageWithEngine(engineOverride, preItems) {
   let needsDownload = false;
   let failures = 0;
   let lastError = '';
-  for (const item of items) {
-    if (run.cancelled) break;
-    if (!item.el.isConnected) { run.done++; render(); continue; }
-    run.current = item;
-    const res = await translateItem(item, item.translateBtn || btn, engineOverride,
-      { force: true, quiet: true });
-    if (res?.needsDownload) { needsDownload = true; break; }
-    if (!res?.ok && !res?.skipped && !res?.busy && !res?.cancelled) { failures++; lastError = res?.error || lastError; }
-    run.done++;
-    render();
-  }
+  progressAdd(items.length);
+  await runPool(items, async (item) => {
+    try {
+      if (run.cancelled || needsDownload) return;
+      if (!item.el.isConnected) return;
+      run.currents.add(item);
+      const res = await translateItem(item, item.translateBtn || btn, engineOverride,
+        { force: true, quiet: true });
+      if (res?.needsDownload) { needsDownload = true; return; }
+      if (!res?.ok && !res?.skipped && !res?.busy && !res?.cancelled) { failures++; lastError = res?.error || lastError; }
+    } finally {
+      run.currents.delete(item);
+      run.done++;
+      render();
+      progressDone();
+    }
+  });
   state.pageRun = null;
   btn.disabled = false;
   btn.textContent = t('panel.translatePage');
@@ -2799,7 +2912,7 @@ function buildCollection() {
     else if (act === 'cancel-page') {
       if (state.pageRun) {
         state.pageRun.cancelled = true;
-        state.pageRun.current?.busy?.cancel();
+        state.pageRun.currents?.forEach((i) => i.busy?.cancel());
       }
     }
     else if (act === 'download-pack') {
@@ -3427,7 +3540,10 @@ function scan() {
   }
   dedupeHosts();
   updateSummary();
-  if (fresh.length && state.settings.autoTranslate && !state.pageRun) {
+  if (fresh.length && state.settings.autoTranslate) {
+    // Queue even while Translate page runs: gating on !pageRun dropped
+    // this batch after autoSeen was already set, so comments discovered
+    // during the run were never translated ("stops on page entry").
     queueAutoTranslate(fresh);
   }
   return fresh;
@@ -3438,49 +3554,75 @@ function scan() {
    (packBlocked — never a card per item) and resumes via pendingRetries
    once the pack lands. Never scrolls, never expands collapsed. */
 function queueAutoTranslate(items) {
+  // Dedupe across overlapping batches (scan + Translate page + retries
+  // used to race the same item; the loser saw "busy" and the item was
+  // marked seen, so nothing ever translated it).
+  const batch = items.filter((i) => !i.queued && !i.translation && !i.translationTitle);
+  if (!batch.length) return;
+  batch.forEach((i) => { i.queued = true; });
+  const gen = state.navGen;
+  progressAdd(batch.length);
   state.autoQueue = state.autoQueue.then(async () => {
-    for (const item of items) {
+    const requeue = [];
+    await runPool(batch, async (item) => {
       try {
-        if (!state.settings.autoTranslate) return;
-        if (state.packBlocked) {
-          state.pendingRetries.push(() => queueAutoTranslate(items));
-          return;
-        }
-        if (item.translation || item.translationTitle) continue;
+        if (gen !== state.navGen) return; // SPA moved on; new page rescans
+        if (!state.settings.autoTranslate) { item.autoSeen = false; return; }
+        if (state.packBlocked) { requeue.push(item); return; }
+        if (item.translation || item.translationTitle) return;
         if (!item.el.isConnected || !isVisible(item.el)) {
           item.autoSeen = false; // virtualized away: retry when it returns
-          continue;
+          return;
         }
         const bodyText = readBody(item);
         if (!bodyText && !(item.kind === 'post' && item.title)) {
           item.autoSeen = false; // content not filled in yet: retry later
           item.autoRetryAt = Date.now() + 5000;
-          continue;
+          setTimeout(scheduleScan, 5200);
+          return;
         }
         const target = Core.resolveTarget(state.settings, browserLang());
         const headText = item.kind === 'post' ? (item.title || bodyText) : bodyText;
         if (looksLikeTarget(headText, target.code) &&
-            (!bodyText || looksLikeTarget(bodyText, target.code))) continue;
+            (!bodyText || looksLikeTarget(bodyText, target.code))) return;
         const btn = item.translateBtn || document.createElement('button');
         const res = await translateItem(item, btn, null,
           { force: true, quiet: true });
         if (res?.needsDownload) {
           state.packBlocked = true;
-          state.pendingRetries.push(() => queueAutoTranslate(items));
+          requeue.push(item);
           return;
         }
-        if (!res?.ok && !res?.skipped && !res?.busy && !res?.cancelled) {
+        if (res?.busy || res?.cancelled) {
+          // Someone else is translating it (or user cancelled): not a
+          // failure, but do not mark it seen forever either.
+          item.autoSeen = false;
+          item.autoRetryAt = Date.now() + 1500;
+          setTimeout(scheduleScan, 1600);
+          return;
+        }
+        if (!res?.ok && !res?.skipped) {
           item.autoSeen = false;
           item.autoRetryAt = Date.now() + 60000;
+          setTimeout(scheduleScan, 60500);
         }
       } catch {
         item.autoSeen = false;
         item.autoRetryAt = Date.now() + 60000;
+        setTimeout(scheduleScan, 60500);
+      } finally {
+        item.queued = false;
+        progressDone();
       }
+    });
+    if (requeue.length && gen === state.navGen) {
+      // One pending retry for the whole batch (pack download card),
+      // not one per item.
+      requeue.forEach((i) => { i.autoSeen = true; });
+      state.pendingRetries.push(() => queueAutoTranslate(requeue));
     }
   }).catch(() => { /* keep queue alive */ });
 }
-
 let scanTimer = null;
 function scheduleScan() {
   if (scanTimer) return;
@@ -3488,6 +3630,14 @@ function scheduleScan() {
 }
 
 function resetForNavigation() {
+  state.navGen++;
+  if (state.pageRun) {
+    state.pageRun.cancelled = true;
+    state.pageRun.currents?.forEach((i) => i.busy?.cancel());
+    state.pageRun = null;
+  }
+  state.progress.total = 0; state.progress.done = 0;
+  topProgressEl?.classList.remove('pl-on');
   state.items.clear();
   state.byElement = new WeakMap();
   state.pendingRetries = [];
