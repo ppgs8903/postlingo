@@ -156,7 +156,11 @@ const deepAll=(root,sel)=>{const out=[];const walk=x=>{if(!x.querySelectorAll)re
    c.orderRects.bar<c.orderRects.body&&c.orderRects.body<c.orderRects.bodyBox;
  c.hostsInAnchor=[...document.querySelectorAll('.pl-host')].filter(h=>h.closest('a[href]')).length;
  c.bodyInPayload=window.__log.some(l=>l.includes('Visible snippet for feed post 1'));
- c.decoyNotSent=!window.__log.some(l=>l.includes('hidden decoy')); }
+ c.decoyNotSent=!window.__log.some(l=>l.includes('hidden decoy'));
+ const ftb=deepAll(first,'.pl-tr-title')[0];
+ c.feedTitleBoxVisible=!!ftb&&ftb.getBoundingClientRect().height>0;
+ c.feedTitleTranslated=!!ftb&&ftb.textContent.includes('信息流帖子标题译文');
+ c.feedTitleBelowTitle=!!ftb&&ftb.getBoundingClientRect().top>titleEl.getBoundingClientRect().top; }
  const barsPer=()=>[...document.querySelectorAll('shreddit-post,article')].map(el=>deepAll(el,'.pl-bar').length);
  c.barsPerCard=barsPer(); c.totalBars=deepAll(document,'.pl-bar').length;
  // rescan storm: mutations x5 (SPA rerenders)

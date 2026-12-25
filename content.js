@@ -534,6 +534,7 @@ function overlay() {
   // host site removed our overlay host during an SPA re-render.
   if (panel) root.appendChild(panel);
   if (collectionTab) root.appendChild(collectionTab);
+  if (typeof consentCard !== 'undefined' && consentCard) root.appendChild(consentCard);
   return root;
 }
 /* The edge tab must never disappear: if Reddit's re-render removes our
@@ -549,6 +550,10 @@ function ensureOverlay() {
     overlayRoot = null; overlayHost = null;
     overlay();
   }
+  // First run (not yet consented): the consent card shows directly on
+  // page entry and comes back if Reddit's SPA removed our overlay host.
+  if (consentChecked && !state.settings.dataConsent &&
+      (!consentCard || !consentCard.isConnected)) showConsentCard();
   if (panel && !panel.isConnected) overlay().appendChild(panel);
   if (collectionTab && !collectionTab.isConnected) {
     overlay().appendChild(collectionTab);
@@ -585,6 +590,7 @@ function toast(text, ms = 2600, success = false) {
    no scanning, no bars, no translation, no collection. Declining keeps
    it off; the edge circle reopens this card. */
 let consentCard = null;
+let consentChecked = false; // settings loaded; safe to auto-show the card
 function hasConsent() { return state.settings.dataConsent === 'granted'; }
 function browserLang() {
   try { return chrome.i18n?.getUILanguage?.() || navigator.language; }
@@ -951,7 +957,10 @@ function registerItem(el, kind, opts = {}) {
 /* Read the body fresh at click time, and only if it is actually visible.
    Collapsed/hidden content is never extracted. */
 function readBody(item) {
-  if (item.titleEl?.isConnected) item.title = item.titleEl.textContent.trim() || item.title;
+  const attrTitle = item.kind === 'post'
+    ? (item.el.getAttribute?.('post-title') || '').trim() : '';
+  if (attrTitle.length >= 2) item.title = attrTitle;
+  else if (item.titleEl?.isConnected) item.title = item.titleEl.textContent.trim() || item.title;
   if (item.kind === 'post' && !item.titleEl?.isConnected) {
     item.titleEl = Adapter.postTitleEl(item.el) || item.titleEl;
     if (item.titleEl) item.title = item.titleEl.textContent.trim() || item.title;
@@ -1077,7 +1086,7 @@ const TR_LABEL_KEYS = {
 function trLabel(kind) { return t(TR_LABEL_KEYS[kind] || 'translation.label'); }
 
 function makeTrBox(kind) {
-  const { host, root } = shadowHost('max-width:100%;');
+  const { host, root } = shadowHost('display:block;max-width:100%;');
   const box = document.createElement('div');
   box.className = 'pl-tr pl-tr-' + kind;
   box.dataset.labelKind = kind;
@@ -1535,6 +1544,19 @@ async function translateItemInner(item, btn, engineOverride, opts = {}) {
       item.translation = result.body;
       if (bodyBox) bodyBox.text.textContent = result.body;
     }
+    // Title box placed into a slot Reddit doesn't render for this post
+    // type would be invisible: if it has no layout box, move it next to
+    // the (rendered) body box / bar so the title translation shows.
+    if (titleBox && result.title?.trim() &&
+        titleBox.host.getBoundingClientRect().height === 0) {
+      const anchor = bodyBox?.host?.isConnected ? bodyBox.host
+        : (item.barHost?.isConnected ? item.barHost : null);
+      if (anchor?.parentElement) {
+        titleBox.host.removeAttribute('slot');
+        anchor.parentElement.insertBefore(titleBox.host,
+          bodyBox?.host === anchor ? anchor : anchor.nextSibling);
+      }
+    }
     // Never leave an empty translation box (media/link posts).
     if (titleBox && !(result.title || '').trim()) { removeUI(titleBox.box); titleBox = null; }
     if (bodyBox && !(result.body || '').trim()) { removeUI(bodyBox.box); }
@@ -1624,6 +1646,22 @@ async function translateItemInner(item, btn, engineOverride, opts = {}) {
       : { title: '', body: full.trim() };
     // Body sent but omitted from the result (model dropped it): retry
     // the body alone once instead of silently showing title-only.
+    // Title sent but dropped from the result (or returned verbatim while
+    // the body translated): retry the title alone once — body-only
+    // translation with an English title is the bug users report.
+    const targetNow = Core.resolveTarget(state.settings, browserLang());
+    if (item.kind === 'post' && item.title &&
+        (!result.title.trim() ||
+         (result.title.trim() === item.title.trim() &&
+          !looksLikeTarget(item.title, targetNow.code)))) {
+      try {
+        const retry = await aiCall('translate', { text: item.title, engineOverride },
+          null, onStatus);
+        if (retry.text.trim() && retry.text.trim() !== item.title.trim()) {
+          result.title = retry.text.trim();
+        }
+      } catch { /* keep result; title box shows what we have */ }
+    }
     if (item.kind === 'post' && body && !result.body.trim()) {
       try {
         const retry = await aiCall('translate', { text: body, engineOverride },
@@ -3262,6 +3300,7 @@ function resetForNavigation() {
   document.querySelectorAll('.pl-host:not(#pl-overlay-host)').forEach((n) => n.remove());
   dismissSelectionUI();
   ensureOverlay();
+  if (consentChecked && !state.settings.dataConsent) showConsentCard();
   // Collection, panel geometry and icon edge persist across navigation.
   renderCollection();
   updateEdgeTab();
@@ -3364,6 +3403,7 @@ async function init() {
   applyTheme();
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
   state.mode = state.settings.displayMode || 'both';
+  consentChecked = true;
   if (!state.settings.dataConsent) showConsentCard();
   scan();
   if (hasConsent() && state.settings.autoTranslate) translatePage({ silent: true });
@@ -3469,6 +3509,7 @@ async function init() {
       refreshCollectButtons();
       if (panel && state.view === 'settings') renderSettings();
       if (state.settings.dataConsent === 'granted') hideConsentCard();
+      else if (consentChecked && !state.settings.dataConsent) showConsentCard();
       if (!prevAuto && state.settings.autoTranslate && hasConsent()) translatePage({ silent: true });
     });
   }

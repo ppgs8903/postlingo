@@ -138,12 +138,12 @@ async function ensureOffscreen() {
   return offscreenReady;
 }
 
-async function builtinTranslateOne(settings, text, onStatus) {
+async function builtinTranslateOne(settings, text, onStatus, sourceOverride) {
   await ensureOffscreen();
   const target = Core.resolveTarget(settings, settings.browserLang);
   const res = await chrome.runtime.sendMessage({
     target: 'postlingo-offscreen', action: 'translate',
-    payload: { text, sourceLang: settings.sourceLang || 'auto', targetCode: target.code },
+    payload: { text, sourceLang: sourceOverride || settings.sourceLang || 'auto', targetCode: target.code },
   });
   if (!res) return { ok: false, code: 'unavailable', error: t('errors.builtinNoResponse') };
   if (res.errorKey) res.error = t(res.errorKey, res.errorVars);
@@ -163,13 +163,26 @@ async function runTranslation(task, payload, settings, onDelta, onStatus) {
   const builtin = async () => {
     if (task === 'translate-post') {
       const parts = [];
+      // Detect the source language ONCE from title+body: detecting the
+      // short title alone misfires (names/numbers) and can return the
+      // title untranslated while the body translates fine.
+      let sharedSource = '';
+      if ((!settings.sourceLang || settings.sourceLang === 'auto') &&
+          payload.title && payload.body) {
+        await ensureOffscreen();
+        const det = await chrome.runtime.sendMessage({
+          target: 'postlingo-offscreen', action: 'detect',
+          text: (payload.title + '\n' + payload.body).slice(0, 2000),
+        }).catch(() => null);
+        if (det?.language) sharedSource = det.language;
+      }
       if (payload.title) {
-        const t = await builtinTranslateOne(settings, payload.title, onStatus);
+        const t = await builtinTranslateOne(settings, payload.title, onStatus, sharedSource);
         if (!t.ok) return t;
         parts.push(Core.TITLE_MARK + '\n' + t.text);
       }
       if (payload.body) {
-        const b = await builtinTranslateOne(settings, payload.body, onStatus);
+        const b = await builtinTranslateOne(settings, payload.body, onStatus, sharedSource);
         if (!b.ok) return b;
         parts.push(Core.BODY_MARK + '\n' + b.text);
         if (onDelta) onDelta(parts.join('\n'));

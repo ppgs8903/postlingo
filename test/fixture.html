@@ -323,6 +323,15 @@ const clickByText = (root, text) => {
     window.__checks.noBarsBeforeConsent = deepAll(document, '.pl-bar').length === 0;
     window.__checks.noTranslationBeforeConsent = deepAll(document, '.pl-tr').length === 0;
     window.__checks.noAiCallsBeforeConsent = window.__fixtureLog.length === 0;
+    window.__checks.consentShownOnEntry = !!card && card.getBoundingClientRect().height > 0;
+    if (new URLSearchParams(location.search).get('hold') === 'entry') {
+      // Reddit SPA removes our overlay host: card must come back by itself.
+      document.getElementById('pl-overlay-host')?.remove();
+      await waitFor(() => !!deep(document, '.pl-consent'), 4000);
+      await wait(300);
+      window.__checks.consentRestoredAfterHostRemoval = !!deep(document, '.pl-consent');
+      window.__done = true; document.title = 'FIXTURE-DONE ' + JSON.stringify(window.__checks); return;
+    }
     // Decline first: stays inactive.
     card.querySelector('.pl-consent-decline').click();
     await wait(400);
@@ -346,6 +355,12 @@ const clickByText = (root, text) => {
     window.__checks.settingsNotShownAfterAgree = !(panelAfter && panelAfter.style.display !== 'none' &&
       panelAfter.querySelector('[data-view="settings"]')?.classList.contains('pl-on'));
     window.__checks.translationsAfterAgree = deepAll(document, '.pl-tr').length;
+    const titleBoxEl = deep(document, '.pl-tr-title');
+    window.__checks.titleBoxVisible = !!titleBoxEl && titleBoxEl.getBoundingClientRect().height > 0;
+    window.__checks.titleTranslated = !!titleBoxEl &&
+      titleBoxEl.textContent.includes('我把自己的小街机游戏重做了三次');
+    window.__checks.titleBoxBelowTitle = !!titleBoxEl &&
+      titleBoxEl.getBoundingClientRect().top > document.querySelector('h1').getBoundingClientRect().top;
     window.__done = true; document.title = 'FIXTURE-DONE ' + JSON.stringify(window.__checks); return;
   }
   if (shot === 'corrupt') {
