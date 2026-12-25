@@ -312,7 +312,7 @@ const clickByText = (root, text) => {
     window.__checks = {
       corruptTabVisible: !!tabC && tabC.style.display !== 'none' && rc.width === 56 && rc.height === 56,
       corruptTabClamped: rc.top >= 0 && rc.bottom <= innerHeight && Math.round(innerWidth - rc.right) === 12,
-      corruptTabMark32: tabC.querySelector('.pl-tab-mark svg')?.getAttribute('width') === '32',
+      corruptTabMark30: tabC.querySelector('.pl-tab-mark svg')?.getAttribute('width') === '30',
     };
     tabC.click();
     await wait(250);

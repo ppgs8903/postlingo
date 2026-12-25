@@ -183,7 +183,7 @@ const PL_CSS = `
   --pl-accent:#f97316;--pl-accent-dark:#ea580c;--pl-surface:#ffffff;--pl-bg:#f3f4f6;
   --pl-text:#1c1917;--pl-text-2:#44403c;--pl-muted:#6b7280;--pl-grip:#9ca3af;
   --pl-border:rgba(0,0,0,.18);--pl-border-soft:rgba(0,0,0,.14);
-  --pl-tab-bg:linear-gradient(180deg,#ffffff,#fff7ed);--pl-mark-back:#1c1917;
+  --pl-tab-bg:linear-gradient(180deg,#ffffff,#fff7ed);--pl-mark-back:#57534e;--pl-mark-stroke:rgba(28,25,23,.38);
   --pl-mark-front:#ffffff;--pl-mark-line:#d1d5db;--pl-mark-title:#1c1917;
   font-family:"Avenir Next","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
   font-size:13px;line-height:1.45;color:var(--pl-text);box-sizing:border-box;
@@ -203,7 +203,7 @@ const PL_CSS = `
   --pl-accent:#f97316;--pl-accent-dark:#fb923c;--pl-surface:#1c1917;--pl-bg:#0c0a09;
   --pl-text:#f5f5f4;--pl-text-2:#d6d3d1;--pl-muted:#a8a29e;--pl-grip:#a8a29e;
   --pl-border:#292524;--pl-border-soft:#292524;
-  --pl-tab-bg:linear-gradient(180deg,#292524,#1c1917);--pl-mark-back:#57534e;
+  --pl-tab-bg:linear-gradient(180deg,#292524,#1c1917);--pl-mark-back:#78716c;--pl-mark-stroke:rgba(245,245,244,.45);
   --pl-mark-front:#f5f5f4;--pl-mark-line:#d6d3d1;--pl-mark-title:#44403c}
 .pl-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0;
   width:fit-content;max-width:100%;flex:none}
@@ -466,7 +466,7 @@ details.pl-pn-edit summary{cursor:pointer;font-size:12px;font-weight:700}
 .pl-set-status{font-size:11.5px;color:var(--pl-muted);margin-top:6px;line-height:1.5;min-height:16px}
 .pl-set-status.pl-ok{color:#ea580c}
 .pl-set-status.pl-err{color:#ea580c}
-.pl-consent{position:fixed;right:20px;bottom:20px;width:min(392px,calc(100vw - 32px));
+.pl-consent{position:fixed;right:84px;bottom:20px;width:min(392px,calc(100vw - 116px));
   background:var(--pl-surface);border:1px solid var(--pl-border);border-radius:16px;
   box-shadow:0 18px 48px rgba(0,0,0,.28);padding:20px 22px;pointer-events:auto;z-index:10}
 .pl-consent h2{margin:0 0 8px;font-size:17px;line-height:1.3;color:var(--pl-text)}
@@ -480,6 +480,7 @@ details.pl-pn-edit summary{cursor:pointer;font-size:12px;font-weight:700}
 .pl-consent .pl-consent-decline{background:transparent;color:var(--pl-text-2);
   border:1px solid var(--pl-border);border-radius:999px;padding:10px 16px;font-size:13.5px;cursor:pointer}
 .pl-consent a{color:var(--pl-accent-dark);font-size:12.5px}
+@media (max-width:640px){.pl-consent{right:16px;bottom:88px;width:calc(100vw - 32px)}}
 `;
 
 /* ---------- Shadow DOM isolation ----------
@@ -2037,9 +2038,9 @@ function updateEdgeTab() {
   collectionTab.innerHTML = '';
   const mark = document.createElement('span');
   mark.className = 'pl-tab-mark';
-  mark.innerHTML = '<svg viewBox="60 50 390 450" width="32" height="37" aria-hidden="true">' +
+  mark.innerHTML = '<svg viewBox="52 42 406 466" width="30" height="34" aria-hidden="true">' +
     '<rect x="158" y="72" width="272" height="368" rx="38" fill="var(--pl-mark-back)"/>' +
-    '<rect x="82" y="112" width="272" height="368" rx="38" fill="var(--pl-mark-front)"/>' +
+    '<rect x="82" y="112" width="272" height="368" rx="38" fill="var(--pl-mark-front)" stroke="var(--pl-mark-stroke)" stroke-width="14"/>' +
     '<path d="M282 112 h52 v104 l-26 -22 l-26 22 z" fill="var(--pl-accent)"/>' +
     '<rect x="120" y="172" width="128" height="28" rx="14" fill="var(--pl-mark-title)"/>' +
     '<rect x="120" y="240" width="196" height="21" rx="10.5" fill="var(--pl-mark-line)"/>' +

@@ -1,14 +1,14 @@
 # PostLingo — full description for AI readers
 
-> PostLingo is a free Chrome extension (Manifest V3, version 1.1.0) that translates Reddit posts and replies inline, directly below the original text, so readers can read Reddit in their own language without copy-pasting into a translation site. It never calls the Reddit API.
+> PostLingo is a free Chrome extension (Manifest V3, version 1.1.1) that translates Reddit posts and replies inline, directly below the original text, so readers can read Reddit in their own language without copy-pasting into a translation site. It never calls the Reddit API.
 
 ## What it is
 
 PostLingo is an independent personal tool, not affiliated with Reddit, Inc. It was built by one maker who got tired of copy-pasting paragraphs into a translation site while reading long Reddit threads. It runs entirely in the reader's own browser and modifies only the reader's own view of the page.
 
 - Website: https://ppgs8903.github.io/postlingo/
-- Download (v1.1.0 zip): https://github.com/ppgs8903/postlingo/releases/download/v1.1.0/postlingo-v1.1.0.zip
-- Release notes: https://github.com/ppgs8903/postlingo/releases/tag/v1.1.0
+- Download (v1.1.1 zip): https://github.com/ppgs8903/postlingo/releases/download/v1.1.1/postlingo-v1.1.1.zip
+- Release notes: https://github.com/ppgs8903/postlingo/releases/tag/v1.1.1
 - Source code: https://github.com/ppgs8903/postlingo
 - Blog: https://ppgs8903.github.io/postlingo/blog/
 - Privacy policy: https://ppgs8903.github.io/postlingo/privacy.html
@@ -55,7 +55,7 @@ Home feed, r/popular, r/all, subreddit listings, search results (posts and comme
 
 ## Install
 
-1. Download postlingo-v1.1.0.zip from the GitHub Release and unzip it.
+1. Download postlingo-v1.1.1.zip from the GitHub Release and unzip it.
 2. Open chrome://extensions and enable Developer mode.
 3. Click "Load unpacked" and select the unzipped folder.
 4. Open Reddit. Translation starts automatically.

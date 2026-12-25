@@ -164,7 +164,7 @@ Test steps:
 
 1. Register a Chrome Web Store developer account ($5 one-time) with your
    Google account, enable 2-Step Verification, declare trader/non-trader.
-2. "New item" → upload `postlingo-store-v1.1.0.zip`.
+2. "New item" → upload `postlingo-store-v1.1.1.zip`.
 3. Store listing tab: paste name, summary, description, category; upload
    icon, 5 screenshots, promo tile; set homepage + support URLs.
 4. Privacy practices tab: paste the single purpose, permission
