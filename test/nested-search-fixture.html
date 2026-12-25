@@ -26,6 +26,17 @@ if (shot === 'search') {
        <div class="meta">2 票 · 6 条评论</div>
      </div>
    </article>`).join('');
+} else if (shot === 'mixed') {
+  const texts = ['English reply one about the appeal process.',
+    'Hola, esto es una respuesta en espanol sobre la verificacion.',
+    'English reply two after the Spanish one must still translate.',
+    'Hola de nuevo, otra respuesta en espanol que espera el paquete.',
+    'English reply three at the very end of the thread here.'];
+  wrap.innerHTML = texts.map((tx, i) => `
+   <shreddit-comment author="user_${i}" depth="0" score="1" permalink="/r/test/comments/x/y/m${i}/">
+     <div class="meta">u/user_${i}</div>
+     <div slot="comment"><div class="md" id="t1_m${i}-comment-rtjson-content"><p>${tx}</p></div></div>
+   </shreddit-comment>`).join('');
 } else {
   // 4-deep nested thread; deepest body is longest (used to be claimed by
   // every ancestor, skipping the middle replies entirely).
@@ -73,6 +84,12 @@ window.chrome = {
             listeners.forEach((fn) => fn({ type: 'cancelled', id: msg.id })); return; }
           if (msg.type !== 'ai') return;
           window.__log.push(msg.task + ':' + (msg.payload.text || msg.payload.title || '').slice(0, 40));
+          if ((msg.payload.text || '').includes('Hola') && !window.__packReady) {
+            setTimeout(() => listeners.forEach((fn) => fn({ type: 'error', id: msg.id,
+              error: 'needs download', code: 'needs-download',
+              sourceLanguage: 'es', targetLanguage: 'zh' })), 40);
+            return;
+          }
           const text = msg.task === 'translate-post'
             ? '[[TITLE]]\n为什么验证总是重置我的频道功能\n[[BODY]]\n每隔几个月，同样的验证就会把我设置好的一切重置。'
             : '这是译文：' + (msg.payload.text || '').slice(0, 30) + '……翻译完成。';
@@ -108,7 +125,7 @@ const deepAll = (root, sel) => { const out = [];
     const bar = deepAll(document, '.pl-top-progress.pl-on')[0];
     if (bar) { sawProgress = true; progressText = bar.textContent.trim(); }
     const trs = deepAll(document, '.pl-tr-text').filter((e) => e.textContent.includes('译文') || e.textContent.includes('为什么验证'));
-    const want = shot === 'search' ? 3 : 5;
+    const want = shot === 'search' || shot === 'mixed' ? 3 : 5;
     if (trs.length >= want) break;
     await wait(80);
   }
@@ -116,7 +133,21 @@ const deepAll = (root, sel) => { const out = [];
   checks.sawProgress = sawProgress;
   checks.progressText = progressText;
   checks.progressHiddenAfter = !deepAll(document, '.pl-top-progress.pl-on').length;
-  if (shot === 'search') {
+  if (shot === 'mixed') {
+    checks.enTranslatedBeforePack = deepAll(document, '.pl-tr-text')
+      .filter((e) => e.textContent.includes('English reply')).length;
+    checks.packCards = deepAll(document, '.pl-dlcard').length;
+    checks.esBoxesBeforePack = deepAll(document, '.pl-tr-text')
+      .filter((e) => e.textContent.includes('Hola')).length;
+    window.__packReady = true;
+    await chrome.storage.local.set({ packReady: { 'es>zh': Date.now() } });
+    const t1 = Date.now();
+    while (Date.now() - t1 < 6000 &&
+        deepAll(document, '.pl-tr-text').filter((e) => e.textContent.includes('Hola')).length < 2) await wait(80);
+    checks.esTranslatedAfterPack = deepAll(document, '.pl-tr-text')
+      .filter((e) => e.textContent.includes('Hola')).length;
+    checks.log = window.__log;
+  } else if (shot === 'search') {
     const cards = [...document.querySelectorAll('.search-card')];
     checks.cards = cards.length;
     checks.barBelowContent = cards.map((c) => {

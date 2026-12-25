@@ -170,7 +170,9 @@ const state = {
   autoQueue: Promise.resolve(),
   progress: { total: 0, done: 0, hideTimer: null }, // top 翻译中 x/y bar
   navGen: 0, // bumped on SPA navigation; stale queues abort
-  packBlocked: false, // auto-translate paused on one download card (no spam)
+  packBlocked: false, // legacy flag, cleared on pack download
+  packDeferred: [], // items waiting on a language pack; queue runs past them
+  packCardShown: false, // ONE download card at a time, never per item
   panelMode: 'icon', // expanded | tucked | icon (collapsed draggable tab)
   panelRect: null,   // {left, top, width, height?} expanded geometry
   panelEdge: 'right', // edge the tucked strip sits on
@@ -1631,6 +1633,13 @@ function requestPackDownload(source, target, retryFn, hostEl) {
   }).then((res) => { if (!res?.ok) setLastStatus(t('panel.popupStatus')); });
 }
 
+/* A missing language pack (e.g. one es comment in an en thread) must
+   never block the queue: that item is deferred, everything after it
+   keeps translating, and onPackDownloaded retries the deferred set. */
+function deferForPack(item) {
+  item.autoSeen = true; // rescan must not re-queue it into a loop
+  if (!state.packDeferred.includes(item)) state.packDeferred.push(item);
+}
 function onPackDownloaded(source, target) {
   state.packBlocked = false;
   for (const frame of [...downloadFrames]) {
@@ -1642,6 +1651,10 @@ function onPackDownloaded(source, target) {
     state.builtinReady.add(pairKey(source, target));
     state.builtinReady.add(pairKey('*', target));
   }
+  state.packCardShown = false;
+  const deferred = state.packDeferred.splice(0)
+    .filter((i) => i.el.isConnected && !i.translation && !i.translationTitle);
+  if (deferred.length) queueAutoTranslate(deferred);
   const retries = state.pendingRetries.splice(0);
   retries.forEach((fn) => { try { fn(); } catch { /* item may be gone */ } });
   setLastStatus(t('download.done'));
@@ -1821,6 +1834,16 @@ async function translateItemInner(item, btn, engineOverride, opts = {}) {
   const oldLabel = btn.textContent;
   const cardHost = bodyBox?.box || titleBox?.box;
   const showCard = (info) => {
+    if (opts.quiet && state.packCardShown) {
+      // Card already up for another item: defer silently, no box, and
+      // the queue continues with the next item.
+      if (titleBox) removeUI(titleBox.box);
+      if (bodyBox) removeUI(bodyBox.box);
+      item.trBoxes = [];
+      btn.textContent = t('actions.translate');
+      return { ok: false, needsDownload: true, deferred: true, ...info };
+    }
+    state.packCardShown = true;
     if (titleBox && cardHost !== titleBox.box) removeUI(titleBox.box);
     showDownloadCard(cardHost, info,
       () => translateItem(item, btn, engineOverride, { ...opts, force: true }),
@@ -2586,10 +2609,13 @@ async function translatePage(opts = {}) {
     const sample = items[0].kind === 'post' ? (items[0].title || items[0].body) : items[0].body;
     const pre = await builtinPreflight(sample);
     if (pre.state === 'needs-download') {
-      if ((state.settings.engine || 'auto') === 'auto' && hasOwnAI()) {
-        setLastStatus(t('panel.fallbackAiStatus'));
-        return translatePageWithEngine('own', items);
+      // One sample needing a pack (es in an en thread) must not block
+      // the whole page: show the card once, then translate the rest;
+      // pack-needing items defer and retry after download.
+      if (state.packCardShown) {
+        return translatePageWithEngine(null, items);
       }
+      state.packCardShown = true;
       if (opts.silent) {
         // Auto-translate after consent: floating download card, panel stays shut.
         const card = document.createElement('div');
@@ -2606,8 +2632,9 @@ async function translatePage(opts = {}) {
           setLastStatus(t('panel.downloadStatus')); // status line keeps the way back
           toast(t('panel.downloadStatus'), 4200);
         });
+        dismiss.addEventListener('click', () => { state.packCardShown = false; });
         card.appendChild(dismiss);
-        return;
+        return translatePageWithEngine(null, items);
       }
       const slot = panel.querySelector('.pl-pn-dlslot');
       const card = document.createElement('div');
@@ -2618,7 +2645,7 @@ async function translatePage(opts = {}) {
         () => { slot.innerHTML = ''; translatePage(); },
         () => { slot.innerHTML = ''; translatePageWithEngine('own'); });
       openCollection('translate');
-      return;
+      return translatePageWithEngine(null, items);
     }
     if ((pre.status === 'unsupported' || pre.status === 'unavailable') &&
         (state.settings.engine || 'auto') === 'auto' && !hasOwnAI()) {
@@ -2670,12 +2697,12 @@ async function translatePageWithEngine(engineOverride, preItems) {
   progressAdd(items.length);
   await runPool(items, async (item) => {
     try {
-      if (run.cancelled || needsDownload) return;
+      if (run.cancelled) return;
       if (!item.el.isConnected) return;
       run.currents.add(item);
       const res = await translateItem(item, item.translateBtn || btn, engineOverride,
         { force: true, quiet: true });
-      if (res?.needsDownload) { needsDownload = true; return; }
+      if (res?.needsDownload) { needsDownload = true; deferForPack(item); return; }
       if (!res?.ok && !res?.skipped && !res?.busy && !res?.cancelled) { failures++; lastError = res?.error || lastError; }
     } finally {
       run.currents.delete(item);
@@ -2689,8 +2716,8 @@ async function translatePageWithEngine(engineOverride, preItems) {
   btn.textContent = t('panel.translatePage');
   progress.classList.remove('pl-on');
   if (needsDownload) {
-    // The item's download card retries that item; queue the rest after it.
-    state.pendingRetries.push(() => translatePage());
+    // Rest of the page already translated; deferred items retry from
+    // onPackDownloaded once the pack lands.
     setLastStatus(t('panel.downloadStatus'));
   } else if (run.cancelled) {
     setLastStatus(t('translation.cancelled'));
@@ -3568,7 +3595,6 @@ function queueAutoTranslate(items) {
       try {
         if (gen !== state.navGen) return; // SPA moved on; new page rescans
         if (!state.settings.autoTranslate) { item.autoSeen = false; return; }
-        if (state.packBlocked) { requeue.push(item); return; }
         if (item.translation || item.translationTitle) return;
         if (!item.el.isConnected || !isVisible(item.el)) {
           item.autoSeen = false; // virtualized away: retry when it returns
@@ -3589,8 +3615,7 @@ function queueAutoTranslate(items) {
         const res = await translateItem(item, btn, null,
           { force: true, quiet: true });
         if (res?.needsDownload) {
-          state.packBlocked = true;
-          requeue.push(item);
+          deferForPack(item); // skip this one, keep translating the rest
           return;
         }
         if (res?.busy || res?.cancelled) {
@@ -3616,8 +3641,6 @@ function queueAutoTranslate(items) {
       }
     });
     if (requeue.length && gen === state.navGen) {
-      // One pending retry for the whole batch (pack download card),
-      // not one per item.
       requeue.forEach((i) => { i.autoSeen = true; });
       state.pendingRetries.push(() => queueAutoTranslate(requeue));
     }
@@ -3637,6 +3660,7 @@ function resetForNavigation() {
     state.pageRun = null;
   }
   state.progress.total = 0; state.progress.done = 0;
+  state.packDeferred = []; state.packCardShown = false;
   topProgressEl?.classList.remove('pl-on');
   state.items.clear();
   state.byElement = new WeakMap();
