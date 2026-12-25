@@ -173,3 +173,5 @@ Test steps:
 5. Distribution: **Unlisted**, free, all regions (or your choice).
 6. Submit for review. If the reviewer asks questions, the reviewer notes
    above cover the consent gate and the optional-AI permission.
+
+Default: Chrome built-in translation into your browser language; engine and target language can be changed anytime in Settings or via the orange circle.

@@ -50,7 +50,7 @@ function renderLanguages() {
   src.value = settings.sourceLang || 'auto';
   const tgt = $('targetLang');
   tgt.innerHTML = Core.LANG_PRESETS.map((l) => `<option value="${l.code}">${l.name} (${l.code})</option>`).join('');
-  const resolved = Core.resolveTarget(settings, navigator.language);
+  const resolved = Core.resolveTarget(settings, (typeof chrome!=='undefined'&&chrome.i18n?.getUILanguage?.())||navigator.language);
   tgt.value = resolved.code;
   if (!tgt.value) tgt.selectedIndex = 0;
   $('targetCustom').value = settings.targetCustom || '';
@@ -138,6 +138,8 @@ async function load() {
   }
   collection = Array.isArray(stored.collection) ? stored.collection : [];
   settings = { ...Core.DEFAULTS, ...(stored.settings || {}) };
+  if (!stored.settings?.uiLang) settings.uiLang = Core.defaultUiLang(
+    (typeof chrome !== 'undefined' && chrome.i18n?.getUILanguage?.()) || navigator.language);
   await I18n.init(settings.uiLang || 'en');
   applyI18n();
   renderConsent();
@@ -210,7 +212,7 @@ function collect() {
   settings.sourceLang = $('sourceLang').value;
   settings.targetCode = $('targetLang').value;
   settings.targetCustom = $('targetCustom').value.trim();
-  settings.targetLang = Core.resolveTarget(settings, navigator.language).name;
+  settings.targetLang = Core.resolveTarget(settings, (typeof chrome!=='undefined'&&chrome.i18n?.getUILanguage?.())||navigator.language).name;
   settings.showButtons = $('showButtons').checked;
   settings.bilingual = $('bilingual').checked;
   settings.showSelection = $('showSelection').checked;
@@ -260,7 +262,7 @@ $('downloadPack').onclick = async () => {
   const el = $('builtinStatus');
   const source = (packInfo.source && packInfo.source !== 'auto') ? packInfo.source
     : (settings.sourceLang && settings.sourceLang !== 'auto' ? settings.sourceLang : 'en');
-  const target = packInfo.target || Core.resolveTarget(settings, navigator.language).code;
+  const target = packInfo.target || Core.resolveTarget(settings, (typeof chrome!=='undefined'&&chrome.i18n?.getUILanguage?.())||navigator.language).code;
   if (typeof Translator === 'undefined') {
     el.textContent = t('errors.builtinUnsupported');
     el.className = 'status err';
@@ -501,5 +503,9 @@ $('uiLang').addEventListener('change', async () => {
 
 load();
 
-$('consentAgree')?.addEventListener('click', () => setConsent('granted'));
+$('consentAgree')?.addEventListener('click', async () => {
+  await setConsent('granted');
+  // Agreeing dismisses the disclosure and lands on Reading — never Settings.
+  document.querySelector('[data-tab="read"]')?.click();
+});
 $('consentDecline')?.addEventListener('click', () => setConsent('declined'));

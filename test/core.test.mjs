@@ -72,3 +72,17 @@ assert.equal(chunks.join('\n\n').replace(/\s+/g, ' '), longBody.replace(/\s+/g, 
 assert.deepEqual(Core.chunkText('short'), ['short']);
 assert.deepEqual(Core.chunkText(''), []);
 console.log('chunk/default tests passed');
+
+// Fresh-install defaults: engine built-in, auto-translate on, UI/target from browser
+assert.ok(Core.DEFAULTS.engine === 'builtin', 'default engine builtin');
+assert.ok(Core.DEFAULTS.autoTranslate === true, 'default auto-translate on');
+assert.ok(Core.defaultUiLang('ja-JP') === 'ja', 'ui ja');
+assert.ok(Core.defaultUiLang('zh-CN') === 'zh', 'ui zh');
+assert.ok(Core.defaultUiLang('fr-FR') === 'en', 'ui fr->en');
+assert.ok(Core.resolveTarget({}, 'ja-JP').code === 'ja', 'target ja');
+assert.ok(Core.resolveTarget({}, 'zh-TW').code === 'zh-Hant', 'target zh-Hant');
+assert.ok(Core.resolveTarget({}, 'zh-CN').code === 'zh', 'target zh');
+assert.ok(Core.resolveTarget({}, 'fr-FR').code === 'fr', 'target fr');
+assert.ok(Core.resolveTarget({}, 'xx-YY').code === 'en', 'target unsupported->en');
+assert.ok(Core.resolveTarget({ targetCode: 'ko' }, 'ja-JP').code === 'ko', 'explicit target preserved');
+console.log('defaults/locale tests passed');
