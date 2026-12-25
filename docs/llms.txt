@@ -10,7 +10,7 @@ PostLingo is an independent personal tool, not affiliated with Reddit, Inc. It a
 - Download: https://github.com/ppgs8903/postlingo/releases/download/v1.0.0/postlingo-v1.0.0.zip
 - Website: https://ppgs8903.github.io/postlingo/
 - Source: https://github.com/ppgs8903/postlingo
-- Translation engines: Chrome built-in Translator API (on-device, after a one-time language-pack download) or the user's own OpenAI-compatible AI endpoint (presets: OpenAI, Anthropic Claude, Google Gemini, xAI Grok, Groq, Mistral, DeepSeek, OpenRouter, Ollama, custom). Auto mode tries built-in first.
+- Translation engines: Chrome built-in Translator API (on-device, after a one-time language-pack download) or the user's own OpenAI-compatible AI endpoint (DeepSeek, OpenRouter, Ollama, custom). Auto mode tries built-in first.
 - Interface languages: English (default), Chinese, Japanese. Target language is user-selectable, never hardcoded.
 - Privacy: no Reddit API calls, no network interception, no auto-scroll, no extraction of hidden/collapsed/spoiler text, no telemetry, no server. The user's AI API key is stored only in chrome.storage.local.
 - Pages supported: home feed, r/popular, r/all, subreddit listings, search results, user profiles, saved/upvoted lists, multireddits, post detail, single-comment permalinks, community wiki text.

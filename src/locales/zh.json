@@ -212,7 +212,8 @@
   },
   "presets": {
     "custom": "自定义",
-    "ollamaLocal": "Ollama 本地"
+    "ollamaLocal": "Ollama 本地",
+    "openaiCompatible": "OpenAI 兼容"
   },
   "reading": {
     "bilingual": "双语对照",
@@ -283,12 +284,9 @@
     "engineOwn": "我的 AI",
     "engineOwnDesc": "用你在「设置」里配置的大模型翻译，质量通常更好，需要 Key 和额度。",
     "language": "语言",
-    "languageNote": "语言设置对浏览器内置翻译和「我的 AI」都生效（自定义目标语言仅大模型）。默认自动翻译，译成你的浏览器语言，只处理页面上已经显示的内容。改语言后，页面上已翻译的内容会自动按新语言重译。每条译文旁也可单独换引擎重译。",
+    "languageNote": "语言设置对浏览器内置翻译和「我的 AI」都生效（自定义目标语言仅大模型）。默认自动翻译，译成你的浏览器语言，只处理页面上已经显示的内容。每条译文旁也可单独换引擎重译。",
     "sourceLanguage": "源语言",
-    "targetLanguage": "译成",
-    "aiConfigured": "「我的 AI」已配置（{{model}}）。上面的语言设置对它同样生效。",
-    "aiNotConfigured": "「我的 AI」还没配置。去设置里填服务商、Base URL、模型和 API Key。",
-    "goAiSettings": "去配置我的 AI"
+    "targetLanguage": "译成"
   },
   "translation": {
     "bodyLabel": "正文",
